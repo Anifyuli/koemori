@@ -40,6 +40,8 @@ signals:
     void autostartChanged();
     void trayChanged();
     void quitRequested();
+    void showWindowRequested();
+    void toggleWindowRequested();
 
 private:
     void startTray();

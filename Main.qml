@@ -16,6 +16,12 @@ ApplicationWindow {
     title: "Koemori Purevoice"
     color: material.background
 
+    // Closing the window keeps the FX running in the tray, like suzune.
+    onClosing: (close) => {
+        if (shell.tray) { close.accepted = false; w.hide() }
+        else Qt.quit()
+    }
+
     // ------------------------------------------------------------ appearance
     // Settings live in QSettings via Qt.labs.settings; Shell reads them for
     // the tray icon.
@@ -97,6 +103,42 @@ ApplicationWindow {
     QtObject {
         id: tip
         property string text: ""
+    }
+
+
+    // The tagline, penned letter by letter; after a while the letters drift off the same way
+    // and the next line is written. Every Tagline shows this one state.
+    QtObject {
+        id: quill
+        readonly property var lines: [
+            qsTr("Thy voice, most finely wrought"),
+            qsTr("For ears that catch each whispered word"),
+            qsTr("To every microphone, a most agreeable tone"),
+            qsTr("Each syllable attended with the utmost care"),
+            qsTr("Hiss most subdued, silence most profound, I daresay"),
+            qsTr("Come, lend thine ear to a gentler voice"),
+            qsTr("A most harmonious contrivance, upon my word")
+        ]
+        property int index: 0
+        readonly property string line: lines[index]
+        readonly property int trail: 6
+        readonly property int span: Math.max(...lines.map(l => l.length)) + trail
+        property real pen: 0
+        property bool leaving: false
+        function ink(i) {
+            const p = Math.max(0, Math.min(1, (pen - i) / trail)), e = p * p * (3 - 2 * p)
+            return leaving ? 1 - e : e
+        }
+    }
+    SequentialAnimation {
+        running: w.visible
+        loops: Animation.Infinite
+        ScriptAction { script: { quill.pen = 0; quill.leaving = false } }
+        NumberAnimation { target: quill; property: "pen"; from: 0; to: quill.span; duration: quill.span * 38 }
+        PauseAnimation { duration: 6000 }
+        ScriptAction { script: { quill.pen = 0; quill.leaving = true } }
+        NumberAnimation { target: quill; property: "pen"; from: 0; to: quill.span; duration: quill.span * 16 }
+        ScriptAction { script: { quill.pen = 0; quill.index = (quill.index + 1) % quill.lines.length; quill.leaving = false } }
     }
 
     // ------------------------------------------------------------ components
@@ -372,35 +414,62 @@ ApplicationWindow {
         }
     }
 
+
+    component Tagline: Item {
+        id: tag
+        property font font
+        font.family: "serif"
+        font.italic: true
+        Accessible.role: Accessible.StaticText
+        Accessible.name: quill.line
+        implicitWidth: metrics.advanceWidth(quill.line)
+        implicitHeight: metrics.height
+        FontMetrics { id: metrics; font: tag.font }
+        Repeater {
+            model: Array.from(quill.line)
+            delegate: Label {
+                required property string modelData
+                required property int index
+                readonly property real ink: quill.ink(index)
+                text: modelData
+                x: metrics.advanceWidth(quill.line.slice(0, index))
+                font: tag.font
+                color: material.primary
+                opacity: ink
+                transform: Translate { y: (quill.leaving ? -7 : 7) * (1 - ink) }
+                Accessible.ignored: true
+            }
+        }
+    }
+
     component NavItem: AbstractButton {
         id: nav
         property string glyph: ""
         property string label: ""
         property bool active: false
-        implicitHeight: 44
-        leftPadding: 14
+        implicitHeight: 48
         contentItem: RowLayout {
             spacing: 12
-            Text {
-                text: nav.glyph
-                font.family: "material Icons"
-                font.pixelSize: 20
-                color: nav.active ? material.primary : material.surfaceVariantInk
+            Image {
+                source: "data/icons/" + nav.glyph + ".svg"
+                sourceSize.width: 22; sourceSize.height: 22
                 Layout.preferredWidth: 24
-                horizontalAlignment: Text.AlignHCenter
+                Layout.preferredHeight: 24
+                fillMode: Image.PreserveAspectFit
+                opacity: nav.active ? 1 : 0.7
             }
             Text {
                 text: nav.label
-                color: nav.active ? material.surfaceInk : material.surfaceVariantInk
+                color: nav.active ? material.primaryContainerInk : material.surfaceVariantInk
                 font.pixelSize: fonts.base
                 font.weight: nav.active ? Font.Medium : Font.Normal
                 Layout.fillWidth: true
             }
         }
         background: Rectangle {
-            radius: material.cornerRadiusSmall
-            color: nav.active ? Qt.alpha(material.primary, 0.12)
-                 : nav.hovered ? material.surfaceVariant : "transparent"
+            radius: height / 2
+            color: nav.active ? material.primaryContainer
+                 : nav.hovered ? Qt.alpha(material.surfaceInk, 0.08) : "transparent"
         }
     }
 
@@ -446,11 +515,12 @@ ApplicationWindow {
             ColumnLayout {
                 spacing: 0
                 Label {
-                    text: "Koemori"
+                    text: "Koemori Purevoice"
                     color: material.surfaceInk
                     font.pixelSize: 20
-                    font.weight: Font.Bold
+                    font.weight: Font.DemiBold
                 }
+                Tagline { font.pixelSize: 12 }
                 Label {
                     text: fx.deviceLabel !== "" ? fx.deviceLabel : qsTr("No input detected")
                     color: material.surfaceVariantInk
@@ -532,7 +602,7 @@ ApplicationWindow {
                     model: [
                         { "glyph": "tune", "label": qsTr("Voice") },
                         { "glyph": "star", "label": qsTr("Presets") },
-                        { "glyph": "viz_bars", "label": qsTr("Apps") },
+                        { "glyph": "speaker", "label": qsTr("Apps") },
                         { "glyph": "settings", "label": qsTr("Settings") },
                         { "glyph": "info", "label": qsTr("About") }
                     ]
@@ -648,7 +718,7 @@ component Param: RowLayout {
         onMoved: p.edited(value)
     }
     Label {
-        text: Qt.formatNumber(p.value, 'f', p.step < 0.1 ? 2 : (p.step < 1 ? 1 : 0)) + p.suffix
+        text: (p.step < 0.1 ? p.value.toFixed(2) : p.step < 1 ? p.value.toFixed(1) : Math.round(p.value)) + p.suffix
         color: material.surfaceInk
         font.pixelSize: 12
         Layout.preferredWidth: 64
@@ -677,19 +747,20 @@ component FxCard: Card {
                 Layout.fillWidth: true
             }
             Switch {
+                id: cardSw
                 visible: card.canToggle
                 checked: card.active
                 onToggled: card.enableToggled(checked)
                 indicator: Rectangle {
                     implicitWidth: 40; implicitHeight: 22
                     radius: 11
-                    color: checked ? material.primary : material.surfaceVariant
-                    border.color: checked ? "transparent" : material.outline
+                    color: cardSw.checked ? material.primary : material.surfaceVariant
+                    border.color: cardSw.checked ? "transparent" : material.outline
                     Rectangle {
-                        x: checked ? parent.width - width - 3 : 3
+                        x: cardSw.checked ? parent.width - width - 3 : 3
                         anchors.verticalCenter: parent.verticalCenter
                         width: 16; height: 16; radius: 8
-                        color: checked ? "white" : material.surfaceVariantInk
+                        color: cardSw.checked ? "white" : material.surfaceVariantInk
                     }
                 }
             }
@@ -1070,17 +1141,19 @@ component AppsPage: Page {
                     handle: Rectangle { x: vol.leftPadding + vol.visualPosition * (vol.availableWidth - width); y: vol.topPadding + vol.availableHeight/2 - height/2; width: 12; height: 12; radius: 6; color: material.primary }
                 }
                 Switch {
+                    id: muteSw
                     checked: model.muted
                     onToggled: apps.setMuted(model.id, checked)
-                    indicator: Rectangle { implicitWidth: 36; implicitHeight: 20; radius: 10; color: checked ? material.error : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                        Rectangle { x: checked ? parent.width - width - 2 : 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
+                    indicator: Rectangle { implicitWidth: 36; implicitHeight: 20; radius: 10; color: muteSw.checked ? material.error : material.surfaceVariant; border.color: muteSw.checked ? "transparent" : material.outline
+                        Rectangle { x: muteSw.checked ? parent.width - width - 2 : 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: muteSw.checked ? "white" : material.surfaceVariantInk } }
                 }
                 Switch {
+                    id: bypassSw
                     checked: model.bypassed
                     onToggled: apps.setBypassed(model.id, checked)
                     ToolTip.visible: hovered; ToolTip.text: qsTr("Bypass FX")
-                    indicator: Rectangle { implicitWidth: 36; implicitHeight: 20; radius: 10; color: checked ? material.primary : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                        Rectangle { x: checked ? parent.width - width - 2 : 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
+                    indicator: Rectangle { implicitWidth: 36; implicitHeight: 20; radius: 10; color: bypassSw.checked ? material.primary : material.surfaceVariant; border.color: bypassSw.checked ? "transparent" : material.outline
+                        Rectangle { x: bypassSw.checked ? parent.width - width - 2 : 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: bypassSw.checked ? "white" : material.surfaceVariantInk } }
                     contentItem: Text { text: qsTr("FX"); color: material.surfaceVariantInk; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
             }
@@ -1155,10 +1228,11 @@ component SettingsPage: Page {
                         label: qsTr("Launch at login")
                         description: qsTr("Start Koemori in the tray when you log in.")
                         control: Switch {
+                            id: autostartSw
                             checked: shell.autostart
                             onToggled: shell.autostart = checked
-                            indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: checked ? material.primary : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
+                            indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: autostartSw.checked ? material.primary : material.surfaceVariant; border.color: autostartSw.checked ? "transparent" : material.outline
+                                Rectangle { x: autostartSw.checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: autostartSw.checked ? "white" : material.surfaceVariantInk } }
                         }
                     }
                     SettingRow {
@@ -1166,10 +1240,11 @@ component SettingsPage: Page {
                         description: qsTr("Show Koemori in the system tray.")
                         last: true
                         control: Switch {
+                            id: traySw
                             checked: ui.tray
                             onToggled: { ui.tray = checked; shell.tray = checked }
-                            indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: checked ? material.primary : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
+                            indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: traySw.checked ? material.primary : material.surfaceVariant; border.color: traySw.checked ? "transparent" : material.outline
+                                Rectangle { x: traySw.checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: traySw.checked ? "white" : material.surfaceVariantInk } }
                         }
                     }
                 }
@@ -1226,10 +1301,11 @@ component SettingsPage: Page {
                         description: qsTr("Use the desktop font instead of the bundled Inter.")
                         last: true
                         control: Switch {
+                            id: fontSw
                             checked: ui.systemFont
                             onToggled: ui.systemFont = checked
-                            indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: checked ? material.primary : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
+                            indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: fontSw.checked ? material.primary : material.surfaceVariant; border.color: fontSw.checked ? "transparent" : material.outline
+                                Rectangle { x: fontSw.checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: fontSw.checked ? "white" : material.surfaceVariantInk } }
                         }
                     }
                 }
@@ -1296,23 +1372,23 @@ component AboutPage: Page {
                 ColumnLayout {
                     spacing: 10
                     Image {
-                        source: "data/koemori-purevoice-icon.svg"
+                        source: "data/koemori.svg"
                         sourceSize.width: 96; sourceSize.height: 96
                         Layout.alignment: Qt.AlignHCenter
                     }
                     Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        Layout.alignment: Qt.AlignHCenter
                         text: "Koemori Purevoice " + shell.version
                         color: material.surfaceInk; font.pixelSize: 18; font.weight: Font.Bold
                     }
                     Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Voice effects for the microphone — noise reduction, gate, de-esser, compression, limiting, AGC and gain. Made for quiet rooms and loud calls alike.")
                         color: material.surfaceVariantInk; font.pixelSize: 13; wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true
                     }
                     Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        Layout.alignment: Qt.AlignHCenter
                         text: shell.techStack
                         color: material.surfaceVariantInk; font.pixelSize: 11
                         horizontalAlignment: Text.AlignHCenter

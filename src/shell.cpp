@@ -1,6 +1,7 @@
 #include "shell.h"
 #include "controller.h"
 #include <QAction>
+#include <QImage>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -15,6 +16,27 @@
 #include <QUrl>
 
 namespace {
+// Tray menu icon: the first name the system icon theme has (so it matches the
+// desktop), else one of our bundled icons.
+QIcon themed(std::initializer_list<const char *> names, const char *bundled)
+{
+    for (const char *n : names)
+        if (QIcon::hasThemeIcon(QLatin1String(n))) return QIcon::fromTheme(QLatin1String(n));
+    return bundled ? QIcon(QString("qrc:/qt/qml/Koemori/data/icons/") + QLatin1String(bundled) + ".svg") : QIcon();
+}
+
+// Monochrome tray icon from our symbolic SVG, like suzune's.
+QIcon trayIcon()
+{
+    QFile f(":/qt/qml/Koemori/data/icons/koemori-symbolic.svg");
+    if (!f.open(QIODevice::ReadOnly)) return QGuiApplication::windowIcon();
+    const QImage img = QImage::fromData(f.readAll());
+    if (img.isNull()) return QGuiApplication::windowIcon();
+    QIcon icon;
+    icon.addPixmap(QPixmap::fromImage(img));
+    return icon;
+}
+
 QString autostartFile()
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/koemori.desktop";
@@ -34,22 +56,25 @@ void Shell::startTray()
     if (trayIcon_ || !QSystemTrayIcon::isSystemTrayAvailable()) return;
     trayIcon_ = new QSystemTrayIcon(this);
     trayMenu_ = new QMenu();
+    QAction *show = trayMenu_->addAction(QGuiApplication::windowIcon(),
+                                       QCoreApplication::translate("tray", "Show Koemori Purevoice"));
     trayToggle_ = trayMenu_->addAction(QCoreApplication::translate("tray", "Enable Effects"));
     trayToggle_->setCheckable(true);
     QAction *quit = trayMenu_->addAction(QCoreApplication::translate("tray", "Quit"));
     trayIcon_->setContextMenu(trayMenu_);
     trayIcon_->setToolTip(QStringLiteral("Koemori Purevoice"));
-    trayIcon_->setIcon(QIcon(QPixmap(":/qt/qml/Koemori/data/icons/koemori-symbolic.svg")));
+    trayIcon_->setIcon(trayIcon());
     trayIcon_->show();
 
-    QObject::connect(trayIcon_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
-        if (r == QSystemTrayIcon::Trigger || r == QSystemTrayIcon::DoubleClick) emit quitRequested();
+    connect(show, &QAction::triggered, this, &Shell::showWindowRequested);
+    connect(trayIcon_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
+        if (r == QSystemTrayIcon::Trigger) emit toggleWindowRequested();
     });
-    QObject::connect(trayToggle_, &QAction::triggered, this, [this](bool on) {
+    connect(trayToggle_, &QAction::triggered, this, [this](bool on) {
         if (ctrl_) ctrl_->setEnabled(on);
         else QSettings().setValue("enabled", on);
     });
-    QObject::connect(quit, &QAction::triggered, qApp, &QCoreApplication::quit);
+    connect(quit, &QAction::triggered, qApp, &QCoreApplication::quit);
     wireController();
 }
 

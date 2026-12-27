@@ -161,6 +161,14 @@ static int run(int argc, char *argv[], QByteArray &restart, bool &hidden)
         });
     });
 
+    QObject::connect(&shell, &Shell::showWindowRequested, &app, show);
+    QObject::connect(&shell, &Shell::toggleWindowRequested, &app, [&] {
+        for (QWindow *w : QGuiApplication::allWindows()) {
+            if (w->isVisible()) { w->hide(); return; }
+            w->show(); w->raise(); w->requestActivate(); return;
+        }
+        show();
+    });
     if (!headless && !engine.rootObjects().isEmpty()) show();
     return app.exec();
 }
