@@ -56,15 +56,15 @@ ApplicationWindow {
     QtObject {
         id: material
         property color primary: appearance.accent
-        property color onPrimary: "white"
+        property color primaryInk: "white"
         property color primaryContainer: appearance.accentContainer
-        property color onPrimaryContainer: appearance.dark ? "#dbeafe" : "#1e3a8a"
+        property color primaryContainerInk: appearance.dark ? "#dbeafe" : "#1e3a8a"
         property color secondaryContainer: appearance.dark ? "#232a33" : "#e6e9ee"
-        property color onSecondaryContainer: appearance.text
+        property color secondaryContainerInk: appearance.text
         property color surface: appearance.surface
         property color surfaceVariant: appearance.surfaceHigh
-        property color onSurface: appearance.text
-        property color onSurfaceVariant: appearance.text2
+        property color surfaceInk: appearance.text
+        property color surfaceVariantInk: appearance.text2
         property color outline: appearance.line
         property color outlineVariant: appearance.line
         property color error: "#dc2626"
@@ -137,8 +137,8 @@ ApplicationWindow {
             font.pixelSize: fonts.base
             font.weight: Font.Medium
             color: b.tone === material.error ? material.error
-                 : b.down || b.checked ? material.onPrimary
-                 : b.tone === material.primary ? material.primary : material.onSurface
+                 : b.down || b.checked ? material.primaryInk
+                 : b.tone === material.primary ? material.primary : material.surfaceInk
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
@@ -193,7 +193,7 @@ ApplicationWindow {
     }
 
     component SectionLabel: Text {
-        color: material.onSurfaceVariant
+        color: material.surfaceVariantInk
         font.pixelSize: 12
         font.weight: Font.Medium
         font.letterSpacing: 0.6
@@ -217,7 +217,7 @@ ApplicationWindow {
             Label {
                 id: lbl
                 text: row.label
-                color: row.danger ? material.error : material.onSurface
+                color: row.danger ? material.error : material.surfaceInk
                 font.pixelSize: fonts.base
                 font.weight: Font.Medium
                 Layout.fillWidth: true
@@ -227,7 +227,7 @@ ApplicationWindow {
                 id: desc
                 visible: text.length > 0
                 text: row.description
-                color: material.onSurfaceVariant
+                color: material.surfaceVariantInk
                 font.pixelSize: 12
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
@@ -268,7 +268,7 @@ ApplicationWindow {
                         text: cell.modelData
                         font.pixelSize: fonts.base
                         font.weight: cell.on ? Font.Medium : Font.Normal
-                        color: cell.on ? material.onPrimary : material.onSurfaceVariant
+                        color: cell.on ? material.primaryInk : material.surfaceVariantInk
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -385,13 +385,13 @@ ApplicationWindow {
                 text: nav.glyph
                 font.family: "material Icons"
                 font.pixelSize: 20
-                color: nav.active ? material.primary : material.onSurfaceVariant
+                color: nav.active ? material.primary : material.surfaceVariantInk
                 Layout.preferredWidth: 24
                 horizontalAlignment: Text.AlignHCenter
             }
             Text {
                 text: nav.label
-                color: nav.active ? material.onSurface : material.onSurfaceVariant
+                color: nav.active ? material.surfaceInk : material.surfaceVariantInk
                 font.pixelSize: fonts.base
                 font.weight: nav.active ? Font.Medium : Font.Normal
                 Layout.fillWidth: true
@@ -417,8 +417,8 @@ ApplicationWindow {
         }
         header: ColumnLayout {
             spacing: 4
-            Label { text: dlg.title; color: material.onSurface; font.pixelSize: 18; font.weight: Font.Medium }
-            Label { visible: text !== ""; text: dlg.description !== undefined ? dlg.description : ""; color: material.onSurfaceVariant; font.pixelSize: 12; wrapMode: Text.Wrap }
+            Label { text: dlg.title; color: material.surfaceInk; font.pixelSize: 18; font.weight: Font.Medium }
+            Label { visible: text !== ""; text: dlg.description !== undefined ? dlg.description : ""; color: material.surfaceVariantInk; font.pixelSize: 12; wrapMode: Text.Wrap }
         }
         footer: DialogButtonBox {
             standardButtons: DialogButtonBox.Ok | DialogButtonBox.Cancel
@@ -446,13 +446,13 @@ ApplicationWindow {
                 spacing: 0
                 Label {
                     text: "Koemori"
-                    color: material.onSurface
+                    color: material.surfaceInk
                     font.pixelSize: 20
                     font.weight: Font.Bold
                 }
                 Label {
                     text: fx.deviceLabel !== "" ? fx.deviceLabel : qsTr("No input detected")
-                    color: material.onSurfaceVariant
+                    color: material.surfaceVariantInk
                     font.pixelSize: 12
                     elide: Text.ElideRight
                     Layout.maximumWidth: 320
@@ -466,7 +466,7 @@ ApplicationWindow {
                 onToggled: fx.enabled = checked
                 contentItem: Text {
                     text: enableSw.checked ? qsTr("FX On") : qsTr("FX Off")
-                    color: material.onSurface
+                    color: material.surfaceInk
                     font.pixelSize: fonts.base
                     leftPadding: enableSw.indicator.width + 8
                     verticalAlignment: Text.AlignVCenter
@@ -480,7 +480,7 @@ ApplicationWindow {
                         x: enableSw.checked ? parent.width - width - 3 : 3
                         anchors.verticalCenter: parent.verticalCenter
                         width: 20; height: 20; radius: 10
-                        color: enableSw.checked ? "white" : material.onSurfaceVariant
+                        color: enableSw.checked ? "white" : material.surfaceVariantInk
                         Behavior on x { NumberAnimation { duration: 150 } }
                     }
                 }
@@ -548,7 +548,7 @@ ApplicationWindow {
                 Item { Layout.fillHeight: true }
                 Label {
                     text: "Koemori Purevoice " + shell.version
-                    color: material.onSurfaceVariant
+                    color: material.surfaceVariantInk
                     font.pixelSize: 11
                     opacity: 0.7
                 }
@@ -616,7 +616,7 @@ component Param: RowLayout {
     Label {
         id: lbl
         text: p.label
-        color: material.onSurfaceVariant
+        color: material.surfaceVariantInk
         font.pixelSize: 12
         Layout.preferredWidth: 110
         elide: Text.ElideRight
@@ -648,7 +648,7 @@ component Param: RowLayout {
     }
     Label {
         text: Qt.formatNumber(p.value, 'f', p.step < 0.1 ? 2 : (p.step < 1 ? 1 : 0)) + p.suffix
-        color: material.onSurface
+        color: material.surfaceInk
         font.pixelSize: 12
         Layout.preferredWidth: 64
         horizontalAlignment: Text.AlignRight
@@ -658,7 +658,7 @@ component Param: RowLayout {
 component FxCard: Card {
     id: card
     property string title: ""
-    property bool enabled: true
+    property bool active: true
     property bool canToggle: true
     signal enableToggled(bool on)
     default property alias controls: ctl.data
@@ -670,14 +670,14 @@ component FxCard: Card {
             Layout.fillWidth: true
             Label {
                 text: card.title
-                color: material.onSurface
+                color: material.surfaceInk
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 Layout.fillWidth: true
             }
             Switch {
                 visible: card.canToggle
-                checked: card.enabled
+                checked: card.active
                 onToggled: card.enableToggled(checked)
                 indicator: Rectangle {
                     implicitWidth: 40; implicitHeight: 22
@@ -688,7 +688,7 @@ component FxCard: Card {
                         x: checked ? parent.width - width - 3 : 3
                         anchors.verticalCenter: parent.verticalCenter
                         width: 16; height: 16; radius: 8
-                        color: checked ? "white" : material.onSurfaceVariant
+                        color: checked ? "white" : material.surfaceVariantInk
                     }
                 }
             }
@@ -696,7 +696,7 @@ component FxCard: Card {
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: ctlCol.implicitHeight
-            opacity: card.enabled || !card.canToggle ? 1 : 0.45
+            opacity: card.active || !card.canToggle ? 1 : 0.45
             Behavior on opacity { NumberAnimation { duration: 150 } }
             Column {
                 id: ctlCol
@@ -713,10 +713,10 @@ component VoicePage: Page {
     pageIndex: 0
     header: ColumnLayout {
         spacing: 2
-        Label { text: qsTr("Voice"); color: material.onSurface; font.pixelSize: 22; font.weight: Font.Bold }
+        Label { text: qsTr("Voice"); color: material.surfaceInk; font.pixelSize: 22; font.weight: Font.Bold }
         Label {
             text: fx.backend + (fx.source !== "" ? " · " + fx.source : " · " + qsTr("automatic input"))
-            color: material.onSurfaceVariant; font.pixelSize: 12
+            color: material.surfaceVariantInk; font.pixelSize: 12
         }
     }
     Flickable {
@@ -739,10 +739,10 @@ component VoicePage: Page {
                     spacing: 10
                     RowLayout {
                         Layout.fillWidth: true
-                        Label { text: qsTr("Input level"); color: material.onSurface; font.pixelSize: 15; font.weight: Font.Medium; Layout.fillWidth: true }
+                        Label { text: qsTr("Input level"); color: material.surfaceInk; font.pixelSize: 15; font.weight: Font.Medium; Layout.fillWidth: true }
                         Label {
                             text: fx.deviceLabel !== "" ? fx.deviceLabel : qsTr("No input")
-                            color: material.onSurfaceVariant; font.pixelSize: 12
+                            color: material.surfaceVariantInk; font.pixelSize: 12
                             elide: Text.ElideRight; Layout.maximumWidth: 260
                         }
                     }
@@ -765,7 +765,7 @@ component VoicePage: Page {
             Label {
                 visible: fx.preset === "Natural" && !fx.modified
                 text: qsTr("Pick a preset on the Presets page, or switch on an effect below.")
-                color: material.onSurfaceVariant; font.pixelSize: 13; wrapMode: Text.Wrap
+                color: material.surfaceVariantInk; font.pixelSize: 13; wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
 
@@ -786,7 +786,7 @@ component VoicePage: Page {
                 FxCard {
                     width: (vp.width - 48 - 32) / 2
                     title: qsTr("Auto Gain")
-                    enabled: fx.fx.agc
+                    active: fx.fx.agc
                     onEnableToggled: function(on) { fx.setFx("agc", on) }
                     Param { label: qsTr("Target"); min: -60; max: 0; step: 1; suffix: " dB"; value: fx.fx.agcDb
                             onEdited: function(v) { fx.setFx("agcDb", v) } }
@@ -794,7 +794,7 @@ component VoicePage: Page {
                 FxCard {
                     width: (vp.width - 48 - 32) / 2
                     title: qsTr("Noise Reduction")
-                    enabled: fx.fx.nr
+                    active: fx.fx.nr
                     onEnableToggled: function(on) { fx.setFx("nr", on) }
                     Param { label: qsTr("Amount"); min: 0; max: 1; step: 0.01; value: fx.fx.nrAmount
                             onEdited: function(v) { fx.setFx("nrAmount", v) } }
@@ -802,7 +802,7 @@ component VoicePage: Page {
                 FxCard {
                     width: (vp.width - 48 - 32) / 2
                     title: qsTr("Noise Gate")
-                    enabled: fx.fx.gate
+                    active: fx.fx.gate
                     onEnableToggled: function(on) { fx.setFx("gate", on) }
                     Param { label: qsTr("Threshold"); min: -90; max: -20; step: 1; suffix: " dB"; value: fx.fx.gateDb
                             onEdited: function(v) { fx.setFx("gateDb", v) } }
@@ -810,7 +810,7 @@ component VoicePage: Page {
                 FxCard {
                     width: (vp.width - 48 - 32) / 2
                     title: qsTr("De-esser")
-                    enabled: fx.fx.deess
+                    active: fx.fx.deess
                     onEnableToggled: function(on) { fx.setFx("deess", on) }
                     Param { label: qsTr("Threshold"); min: -50; max: -10; step: 1; suffix: " dB"; value: fx.fx.deessDb
                             onEdited: function(v) { fx.setFx("deessDb", v) } }
@@ -818,7 +818,7 @@ component VoicePage: Page {
                 FxCard {
                     width: (vp.width - 48 - 32) / 2
                     title: qsTr("Compressor")
-                    enabled: fx.fx.comp
+                    active: fx.fx.comp
                     onEnableToggled: function(on) { fx.setFx("comp", on) }
                     Param { label: qsTr("Threshold"); min: -60; max: 0; step: 1; suffix: " dB"; value: fx.fx.compDb
                             onEdited: function(v) { fx.setFx("compDb", v) } }
@@ -832,7 +832,7 @@ component VoicePage: Page {
                 FxCard {
                     width: (vp.width - 48 - 32) / 2
                     title: qsTr("Limiter")
-                    enabled: fx.fx.limiter
+                    active: fx.fx.limiter
                     onEnableToggled: function(on) { fx.setFx("limiter", on) }
                     Param { label: qsTr("Ceiling"); min: -12; max: 0; step: 0.5; suffix: " dB"; value: fx.fx.limiterDb
                             onEdited: function(v) { fx.setFx("limiterDb", v) } }
@@ -851,14 +851,14 @@ component PresetsPage: Page {
     header: ColumnLayout {
         spacing: 2
         RowLayout {
-            Label { text: qsTr("Presets"); color: material.onSurface; font.pixelSize: 22; font.weight: Font.Bold; Layout.fillWidth: true }
+            Label { text: qsTr("Presets"); color: material.surfaceInk; font.pixelSize: 22; font.weight: Font.Bold; Layout.fillWidth: true }
             TextButton { text: qsTr("Save current…"); onClicked: saveDialog.open() }
             TextButton { text: qsTr("Import"); onClicked: importDlg.open() }
             TextButton { text: qsTr("Export"); onClicked: exportDlg.open() }
         }
         Label {
             text: qsTr("%1 preset(s)").arg(fx.presets.length)
-            color: material.onSurfaceVariant; font.pixelSize: 12
+            color: material.surfaceVariantInk; font.pixelSize: 12
         }
     }
     Flickable {
@@ -897,7 +897,7 @@ component PresetsPage: Page {
                             spacing: 6
                             Text {
                                 text: (pc.pinned ? "📌 " : "") + pc.modelData
-                                color: material.onSurface; font.pixelSize: 15; font.weight: Font.Medium
+                                color: material.surfaceInk; font.pixelSize: 15; font.weight: Font.Medium
                                 elide: Text.ElideRight; Layout.fillWidth: true
                             }
                             IconButton {
@@ -908,7 +908,7 @@ component PresetsPage: Page {
                         }
                         Text {
                             text: fx.presetHint(pc.modelData)
-                            color: material.onSurfaceVariant; font.pixelSize: 11
+                            color: material.surfaceVariantInk; font.pixelSize: 11
                             wrapMode: Text.Wrap; Layout.fillWidth: true
                             maximumLineCount: 2; elide: Text.ElideRight
                             Layout.fillHeight: true
@@ -963,7 +963,7 @@ component PresetsPage: Page {
         contentItem: TextField {
             id: saveName
             placeholderText: qsTr("Preset name")
-            color: material.onSurface
+            color: material.surfaceInk
             onAccepted: { fx.savePreset(saveName.text); saveDialog.close() }
         }
         onOpened: saveName.text = ""
@@ -976,7 +976,7 @@ component PresetsPage: Page {
         contentItem: TextField {
             id: renameField
             text: pp.draftName
-            color: material.onSurface
+            color: material.surfaceInk
             onAccepted: { if (fx.renamePreset(pp.editing, renameField.text)) { app.toastMsg(qsTr("Renamed")); pp.editing = "" } }
         }
         onAccepted: { if (fx.renamePreset(pp.editing, renameField.text)) { app.toastMsg(qsTr("Renamed")); pp.editing = "" } }
@@ -1008,11 +1008,11 @@ component AppsPage: Page {
     pageIndex: 2
     header: ColumnLayout {
         spacing: 2
-        Label { text: qsTr("Recording apps"); color: material.onSurface; font.pixelSize: 22; font.weight: Font.Bold }
+        Label { text: qsTr("Recording apps"); color: material.surfaceInk; font.pixelSize: 22; font.weight: Font.Bold }
         Label {
             text: fx.enabled ? qsTr("Apps listed here record from your mic. Bypass sends one app the raw input.")
                              : qsTr("Enable the FX to route apps through it.")
-            color: material.onSurfaceVariant; font.pixelSize: 12; wrapMode: Text.Wrap; Layout.fillWidth: true
+            color: material.surfaceVariantInk; font.pixelSize: 12; wrapMode: Text.Wrap; Layout.fillWidth: true
         }
     }
     ListView {
@@ -1050,13 +1050,13 @@ component AppsPage: Page {
                         anchors.centerIn: parent
                         visible: parent.parent.children[1].status !== Image.Ready
                         text: (model.name || "?").charAt(0).toUpperCase()
-                        color: material.onSurfaceVariant; font.pixelSize: 16; font.weight: Font.Medium
+                        color: material.surfaceVariantInk; font.pixelSize: 16; font.weight: Font.Medium
                     }
                 }
                 ColumnLayout {
                     spacing: 0; Layout.fillWidth: true
-                    Label { text: model.name; color: material.onSurface; font.pixelSize: 14; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
-                    Label { text: model.detail; color: material.onSurfaceVariant; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Label { text: model.name; color: material.surfaceInk; font.pixelSize: 14; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Label { text: model.detail; color: material.surfaceVariantInk; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                 }
                 Slider {
                     id: vol
@@ -1072,15 +1072,15 @@ component AppsPage: Page {
                     checked: model.muted
                     onToggled: apps.setMuted(model.id, checked)
                     indicator: Rectangle { implicitWidth: 36; implicitHeight: 20; radius: 10; color: checked ? material.error : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                        Rectangle { x: checked ? parent.width - width - 2 : 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.onSurfaceVariant } }
+                        Rectangle { x: checked ? parent.width - width - 2 : 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
                 }
                 Switch {
                     checked: model.bypassed
                     onToggled: apps.setBypassed(model.id, checked)
                     ToolTip.visible: hovered; ToolTip.text: qsTr("Bypass FX")
                     indicator: Rectangle { implicitWidth: 36; implicitHeight: 20; radius: 10; color: checked ? material.primary : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                        Rectangle { x: checked ? parent.width - width - 2 : 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.onSurfaceVariant } }
-                    contentItem: Text { text: qsTr("FX"); color: material.onSurfaceVariant; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        Rectangle { x: checked ? parent.width - width - 2 : 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
+                    contentItem: Text { text: qsTr("FX"); color: material.surfaceVariantInk; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
             }
         }
@@ -1088,7 +1088,7 @@ component AppsPage: Page {
             anchors.centerIn: parent
             visible: apps.ids.length === 0
             text: fx.enabled ? qsTr("No app is recording right now.") : qsTr("Enable FX to see recording apps.")
-            color: material.onSurfaceVariant; font.pixelSize: 13
+            color: material.surfaceVariantInk; font.pixelSize: 13
         }
     }
 }
@@ -1098,7 +1098,7 @@ component SettingsPage: Page {
     pageIndex: 3
     header: ColumnLayout {
         spacing: 2
-        Label { text: qsTr("Settings"); color: material.onSurface; font.pixelSize: 22; font.weight: Font.Bold }
+        Label { text: qsTr("Settings"); color: material.surfaceInk; font.pixelSize: 22; font.weight: Font.Bold }
     }
     Flickable {
         anchors.fill: parent
@@ -1132,12 +1132,12 @@ component SettingsPage: Page {
                             }
                             onActivated: function(i) { fx.source = model[i].key }
                             contentItem: Text {
-                                text: srcBox.displayText; color: material.onSurface; font.pixelSize: fonts.base
+                                text: srcBox.displayText; color: material.surfaceInk; font.pixelSize: fonts.base
                                 verticalAlignment: Text.AlignVCenter; leftPadding: 12; rightPadding: srcBox.indicator.width + 8
                                 elide: Text.ElideRight
                             }
                             background: Rectangle { radius: material.cornerRadiusSmall; color: material.surfaceVariant; border.color: material.outlineVariant
-                                Rectangle { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; color: material.onSurfaceVariant; rotation: 45; antialiasing: true } }
+                                Rectangle { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; color: material.surfaceVariantInk; rotation: 45; antialiasing: true } }
                             indicator: Item {}
                             displayText: srcBox.model && srcBox.model[srcBox.currentIndex] ? srcBox.model[srcBox.currentIndex].label : ""
                         }
@@ -1157,7 +1157,7 @@ component SettingsPage: Page {
                             checked: shell.autostart
                             onToggled: shell.autostart = checked
                             indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: checked ? material.primary : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.onSurfaceVariant } }
+                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
                         }
                     }
                     SettingRow {
@@ -1168,7 +1168,7 @@ component SettingsPage: Page {
                             checked: ui.tray
                             onToggled: { ui.tray = checked; shell.tray = checked }
                             indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: checked ? material.primary : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.onSurfaceVariant } }
+                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
                         }
                     }
                 }
@@ -1181,7 +1181,7 @@ component SettingsPage: Page {
                     SectionLabel { text: qsTr("APPEARANCE").toUpperCase() }
                     RowLayout {
                         spacing: 16
-                        Label { text: qsTr("Theme"); color: material.onSurface; font.pixelSize: fonts.base; Layout.preferredWidth: 110 }
+                        Label { text: qsTr("Theme"); color: material.surfaceInk; font.pixelSize: fonts.base; Layout.preferredWidth: 110 }
                         Segmented {
                             Layout.fillWidth: true
                             model: [qsTr("System"), qsTr("Light"), qsTr("Dark")]
@@ -1191,7 +1191,7 @@ component SettingsPage: Page {
                     }
                     RowLayout {
                         spacing: 16
-                        Label { text: qsTr("Accent"); color: material.onSurface; font.pixelSize: fonts.base; Layout.preferredWidth: 110 }
+                        Label { text: qsTr("Accent"); color: material.surfaceInk; font.pixelSize: fonts.base; Layout.preferredWidth: 110 }
                         RowLayout {
                             spacing: 8
                             Repeater {
@@ -1202,7 +1202,7 @@ component SettingsPage: Page {
                                     color: modelData === "blue" ? "#2563eb" : modelData === "teal" ? "#0d9488"
                                          : modelData === "green" ? "#16a34a" : modelData === "amber" ? "#d97706"
                                          : modelData === "rose" ? "#e11d48" : modelData === "violet" ? "#7c3aed" : "#475569"
-                                    border.color: ui.accent === modelData ? material.onSurface : "transparent"
+                                    border.color: ui.accent === modelData ? material.surfaceInk : "transparent"
                                     border.width: 2
                                     MouseArea { anchors.fill: parent; onClicked: ui.accent = modelData }
                                 }
@@ -1212,7 +1212,7 @@ component SettingsPage: Page {
                     }
                     RowLayout {
                         spacing: 16
-                        Label { text: qsTr("Visualizer"); color: material.onSurface; font.pixelSize: fonts.base; Layout.preferredWidth: 110 }
+                        Label { text: qsTr("Visualizer"); color: material.surfaceInk; font.pixelSize: fonts.base; Layout.preferredWidth: 110 }
                         Segmented {
                             Layout.fillWidth: true
                             model: [qsTr("Bars"), qsTr("Line")]
@@ -1228,7 +1228,7 @@ component SettingsPage: Page {
                             checked: ui.systemFont
                             onToggled: ui.systemFont = checked
                             indicator: Rectangle { implicitWidth: 40; implicitHeight: 22; radius: 11; color: checked ? material.primary : material.surfaceVariant; border.color: checked ? "transparent" : material.outline
-                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.onSurfaceVariant } }
+                                Rectangle { x: checked ? parent.width - width - 3 : 3; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: checked ? "white" : material.surfaceVariantInk } }
                         }
                     }
                 }
@@ -1274,7 +1274,7 @@ component AboutPage: Page {
     pageIndex: 4
     header: ColumnLayout {
         spacing: 2
-        Label { text: qsTr("About"); color: material.onSurface; font.pixelSize: 22; font.weight: Font.Bold }
+        Label { text: qsTr("About"); color: material.surfaceInk; font.pixelSize: 22; font.weight: Font.Bold }
     }
     Flickable {
         anchors.fill: parent
@@ -1302,18 +1302,18 @@ component AboutPage: Page {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "Koemori Purevoice " + shell.version
-                        color: material.onSurface; font.pixelSize: 18; font.weight: Font.Bold
+                        color: material.surfaceInk; font.pixelSize: 18; font.weight: Font.Bold
                     }
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: qsTr("Voice effects for the microphone — noise reduction, gate, de-esser, compression, limiting, AGC and gain. Made for quiet rooms and loud calls alike.")
-                        color: material.onSurfaceVariant; font.pixelSize: 13; wrapMode: Text.Wrap
+                        color: material.surfaceVariantInk; font.pixelSize: 13; wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true
                     }
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: shell.techStack
-                        color: material.onSurfaceVariant; font.pixelSize: 11
+                        color: material.surfaceVariantInk; font.pixelSize: 11
                         horizontalAlignment: Text.AlignHCenter
                     }
                 }
@@ -1327,12 +1327,12 @@ component AboutPage: Page {
                     SectionLabel { text: qsTr("COMMAND LINE").toUpperCase() }
                     Label {
                         text: "koemori status\nkoemori on | off\nkoemori load Podcast\nkoemori set compDb -20\nkoemori devices\nkoemori backup ~/koemori.json\nkoemori quit"
-                        color: material.onSurface; font.family: fonts.ui !== "" ? fonts.ui : ""; font.pixelSize: 12
+                        color: material.surfaceInk; font.family: fonts.ui !== "" ? fonts.ui : ""; font.pixelSize: 12
                         wrapMode: Text.Wrap; Layout.fillWidth: true
                     }
                     Label {
                         text: qsTr("See koemori --help for every command.")
-                        color: material.onSurfaceVariant; font.pixelSize: 12
+                        color: material.surfaceVariantInk; font.pixelSize: 12
                     }
                 }
             }
