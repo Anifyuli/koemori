@@ -310,7 +310,7 @@ ApplicationWindow {
                             wrapMode: Text.WordWrap; maximumLineCount: 3
                         }
                         Label {
-                            text: fx.deviceKind + (fx.source ? qsTr(" · pinned") : qsTr(" · automatic"))
+                            text: fx.deviceKind + (fx.source ? qsTr(" · pinned") : qsTr(" · automatic")) + " · v" + shell.version
                             color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(12)
                         }
                     }
@@ -1200,6 +1200,7 @@ component PresetsPage: Page {
         id: saveDialog
         title: qsTr("Save preset")
         anchors.centerIn: parent
+        width: win.sp(420)
         standardButtons: Dialog.Save | Dialog.Cancel
         TextField {
             id: saveName
@@ -1214,10 +1215,11 @@ component PresetsPage: Page {
         id: renameDlg
         title: qsTr("Rename preset")
         anchors.centerIn: parent
+        width: win.sp(420)
         standardButtons: Dialog.Save | Dialog.Cancel
         ColumnLayout {
             Label {
-                Layout.preferredWidth: win.sp(360)
+                Layout.preferredWidth: win.sp(380)
                 wrapMode: Text.WordWrap
                 color: win.m3.surfaceVariantInk
                 text: qsTr("New name for %1.").arg(editing)
@@ -1236,9 +1238,10 @@ component PresetsPage: Page {
         property string target: ""
         title: qsTr("Delete preset?")
         anchors.centerIn: parent
+        width: win.sp(420)
         standardButtons: Dialog.Ok | Dialog.Cancel
         Label {
-            Layout.preferredWidth: win.sp(360)
+            Layout.preferredWidth: win.sp(380)
             wrapMode: Text.WordWrap
             color: win.m3.surfaceVariantInk
             text: qsTr("%1 will be removed.").arg(deleteDlg.target)
@@ -1269,18 +1272,21 @@ component AppsPage: Page {
             color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(13); wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
-        ListView {
+        Column {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            model: apps
             spacing: 8
-            boundsBehavior: Flickable.StopAtBounds
+            Repeater {
+            model: apps
             delegate: Rectangle {
                 id: row
-                required property var model
-                required property int index
-                width: ListView.view.width
+                required property string key
+                required property string name
+                required property string detail
+                required property string icon
+                required property double volume
+                required property bool muted
+                required property bool bypassed
+                width: parent.width
                 height: win.sp(64)
                 radius: 16
                 color: win.m3.surfaceContainer
@@ -1295,7 +1301,7 @@ component AppsPage: Page {
                             id: appIcon
                             anchors.fill: parent
                             anchors.margins: 6
-                            source: model.icon || ""
+                            source: icon || ""
                             visible: status === Image.Ready && source.toString() !== ""
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
@@ -1303,45 +1309,46 @@ component AppsPage: Page {
                         Text {
                             anchors.centerIn: parent
                             visible: appIcon.status !== Image.Ready
-                            text: (model.name || "?").charAt(0).toUpperCase()
+                            text: (name || "?").charAt(0).toUpperCase()
                             color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(16); font.weight: Font.Medium
                         }
                     }
                     ColumnLayout {
                         spacing: 0; Layout.fillWidth: true
-                        Label { text: model.name; color: win.m3.surfaceInk; font.pixelSize: win.sp(14); font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Label { text: model.detail; color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(11); elide: Text.ElideRight; Layout.fillWidth: true }
+                        Label { text: name; color: win.m3.surfaceInk; font.pixelSize: win.sp(14); font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Label { text: detail; color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(11); elide: Text.ElideRight; Layout.fillWidth: true }
                     }
                     Slider {
                         id: vol
                         from: 0; to: 150; stepSize: 1
-                        value: model.muted ? 0 : Math.round(model.volume * 100)
+                        value: muted ? 0 : Math.round(volume * 100)
                         Layout.preferredWidth: win.sp(110)
-                        onMoved: if (!model.muted) apps.setVolume(model.id, value / 100)
+                        onMoved: if (!muted) apps.setVolume(key, value / 100)
                         background: Rectangle { x: vol.leftPadding; y: vol.topPadding + vol.availableHeight/2 - win.sp(2); width: vol.availableWidth; height: win.sp(4); radius: win.sp(2); color: win.m3.surfaceContainerHighest
                             Rectangle { width: vol.visualPosition * parent.width; height: parent.height; radius: parent.radius; color: win.m3.primary } }
                         handle: Rectangle { x: vol.leftPadding + vol.visualPosition * (vol.availableWidth - width); y: vol.topPadding + vol.availableHeight/2 - height/2; width: win.sp(12); height: win.sp(12); radius: win.sp(6); color: win.m3.primary }
                     }
                     Switch {
                         id: muteSw
-                        checked: model.muted
-                        onToggled: apps.setMuted(model.id, checked)
+                        checked: muted
+                        onToggled: apps.setMuted(key, checked)
                         contentItem: Text { text: qsTr("Mute"); color: win.m3.surfaceInk; font.pixelSize: win.sp(12); leftPadding: muteSw.indicator.width + 8; verticalAlignment: Text.AlignVCenter }
                     }
                     Switch {
                         id: bypassSw
-                        checked: model.bypassed
-                        onToggled: apps.setBypassed(model.id, checked)
+                        checked: bypassed
+                        onToggled: apps.setBypassed(key, checked)
                         ToolTip.visible: hovered; ToolTip.text: qsTr("Bypass FX")
                         contentItem: Text { text: qsTr("FX"); color: win.m3.surfaceInk; font.pixelSize: win.sp(12); leftPadding: bypassSw.indicator.width + 8; verticalAlignment: Text.AlignVCenter }
                     }
                 }
             }
+            }
             Label {
-                anchors.centerIn: parent
                 visible: apps.ids.length === 0
                 text: fx.enabled ? qsTr("No app is recording right now.") : qsTr("Enable FX to see recording apps.")
                 color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(13)
+                Layout.alignment: Qt.AlignHCenter
             }
         }
     }

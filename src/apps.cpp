@@ -103,7 +103,7 @@ QVariant Apps::data(const QModelIndex &idx, int role) const
 
 QHash<int, QByteArray> Apps::roleNames() const
 {
-    return {{IdRole, "id"}, {IconRole, "icon"}, {NameRole, "name"}, {DetailRole, "detail"},
+    return {{IdRole, "key"}, {IconRole, "icon"}, {NameRole, "name"}, {DetailRole, "detail"},
             {VolumeRole, "volume"}, {MutedRole, "muted"}, {BypassedRole, "bypassed"}};
 }
 
