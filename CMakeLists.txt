@@ -13,7 +13,7 @@ qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(koemori
     src/main.cpp src/cli.cpp src/controller.cpp src/backend.cpp src/pulse.cpp
-    src/micfx.cpp src/shell.cpp src/spectrum.cpp src/apps.cpp)
+    src/micfx.cpp src/shell.cpp src/spectrum.cpp src/apps.cpp src/take.cpp)
 file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} data/icons/*.svg)
 qt_add_qml_module(koemori URI Koemori QML_FILES Main.qml
     RESOURCES data/koemori.svg data/icons/koemori-symbolic.svg data/fonts/Roboto.ttf data/fonts/OFL.txt

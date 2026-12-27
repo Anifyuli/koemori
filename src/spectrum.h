@@ -13,7 +13,7 @@ class Spectrum : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList bars READ bars NOTIFY barsChanged)
     Q_PROPERTY(double peak READ peak NOTIFY peakChanged)
-    Q_PROPERTY(bool active READ active NOTIFY stateChanged)
+    Q_PROPERTY(bool active READ active WRITE setActive NOTIFY stateChanged)
 
 public:
     explicit Spectrum(QObject *parent = nullptr);
@@ -22,6 +22,7 @@ public:
     // target "" follows the default source.
     void setTarget(const QString &source);
     void restart(const QString &source); // retap a new source right away
+    void setActive(bool on) { paused_ = !on; } // QML: capture only while it can be seen
     // Monotonic per-process sequence; QML ignores repeats.
     quint64 sequence() const { return seq_; }
     bool active() const { return connected_; }

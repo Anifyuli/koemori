@@ -3,6 +3,7 @@
 #include "cli.h"
 #include "controller.h"
 #include "spectrum.h"
+#include "take.h"
 #include "shell.h"
 #include <QApplication>
 #include <QDir>
@@ -113,14 +114,16 @@ static int run(int argc, char *argv[], QByteArray &restart, bool &hidden)
 
     Controller ctl(true);
     Spectrum spec;
+    Take take(&ctl);
     Apps apps;
     Shell shell;
     shell.setController(&ctl);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("fx"), &ctl);
-    engine.rootContext()->setContextProperty(QStringLiteral("spec"), &spec);
+    engine.rootContext()->setContextProperty(QStringLiteral("spectrum"), &spec);
     engine.rootContext()->setContextProperty(QStringLiteral("apps"), &apps);
+    engine.rootContext()->setContextProperty(QStringLiteral("take"), &take);
     engine.rootContext()->setContextProperty(QStringLiteral("shell"), &shell);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);
     engine.loadFromModule("Koemori", "Main");
@@ -160,6 +163,16 @@ static int run(int argc, char *argv[], QByteArray &restart, bool &hidden)
             c->disconnectFromServer();
         });
     });
+
+    // The level meter taps the same input the FX see; retap when the pinned source changes.
+    QString specTarget = ctl.source();
+    const auto syncSpec = [&] {
+        if (ctl.source() == specTarget) return;
+        specTarget = ctl.source();
+        spec.setTarget(specTarget);
+    };
+    QObject::connect(&ctl, &Controller::stateChanged, &app, syncSpec);
+    syncSpec();
 
     QObject::connect(&shell, &Shell::showWindowRequested, &app, show);
     QObject::connect(&shell, &Shell::toggleWindowRequested, &app, [&] {

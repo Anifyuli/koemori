@@ -121,6 +121,7 @@ void Spectrum::workerMain()
         std::fill(smooth.begin(), smooth.end(), 0.0);
         hist.clear();
         while (running_ && connected_) {
+            if (paused_) { std::this_thread::sleep_for(std::chrono::milliseconds(120)); continue; }
             if (pa_simple_read(rec, buf.data(), buf.size() * sizeof(float), &err) < 0) { connected_ = false; break; }
             // Interleaved stereo -> per-channel arrays.
             std::array<float, kFrames> ch[kChannels];
