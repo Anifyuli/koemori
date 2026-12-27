@@ -406,6 +406,7 @@ ApplicationWindow {
 
     component ModalDialog: Dialog {
         id: dlg
+        property string description: ""
         modal: true
         anchors.centerIn: parent
         padding: 20
