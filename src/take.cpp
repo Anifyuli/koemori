@@ -72,6 +72,12 @@ void Take::recordMain(const QString &target)
     pa_simple *rec = pa_simple_new(nullptr, "Koemori test", PA_STREAM_RECORD,
                                    target.isEmpty() ? nullptr : target.toUtf8().constData(),
                                    "Koemori test", &ss, nullptr, &attr, &err);
+    if (!rec && !target.isEmpty()) { // named source may be a PipeWire node pa_simple can't see; fall back to default
+        qWarning("Koemori: test record on '%s' failed (%d); trying default source", qPrintable(target), err);
+        err = 0;
+        rec = pa_simple_new(nullptr, "Koemori test", PA_STREAM_RECORD, nullptr,
+                            "Koemori test", &ss, nullptr, &attr, &err);
+    }
     if (!rec) {
         qWarning("Koemori: test record failed (%d)", err);
         recActive_ = false;
