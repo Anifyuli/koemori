@@ -14,7 +14,7 @@ ApplicationWindow {
     minimumHeight: 580
     visible: true
     title: "Koemori Purevoice"
-    font.family: ui.systemFont ? "" : "Roboto"
+    font.family: ui.systemFont ? Qt.font().family : "Roboto"
     font.pixelSize: sp(14)
     readonly property real textScale: Math.min(1.3, Math.max(1, (Screen.desktopAvailableWidth || 980) / 980))
     function sp(n) { return Math.round(n * textScale) }
@@ -1199,32 +1199,34 @@ component PresetsPage: Page {
     ModalDialog {
         id: saveDialog
         title: qsTr("Save preset")
-        contentItem: ColumnLayout {
-            spacing: 8
-            Label { text: qsTr("Name for the current settings."); color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(13); wrapMode: Text.Wrap; Layout.fillWidth: true }
-            TextField {
-                id: saveName
-                placeholderText: qsTr("Preset name")
-                color: win.m3.surfaceInk
-                Layout.fillWidth: true
-                onAccepted: saveDialog.accept()
-            }
+        anchors.centerIn: parent
+        standardButtons: Dialog.Save | Dialog.Cancel
+        TextField {
+            id: saveName
+            implicitWidth: win.sp(320)
+            placeholderText: qsTr("Preset name")
+            onAccepted: if (text.trim() !== "") saveDialog.accept()
         }
-        onOpened: saveName.text = ""
+        onOpened: { saveName.text = ""; saveName.forceActiveFocus() }
         onAccepted: { fx.savePreset(saveName.text); app.toastMsg(qsTr("Preset saved")) }
     }
     ModalDialog {
         id: renameDlg
         title: qsTr("Rename preset")
-        contentItem: ColumnLayout {
-            spacing: 8
-            Label { text: qsTr("New name for %1.").arg(editing); color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(13); wrapMode: Text.Wrap; Layout.fillWidth: true }
+        anchors.centerIn: parent
+        standardButtons: Dialog.Save | Dialog.Cancel
+        ColumnLayout {
+            Label {
+                Layout.preferredWidth: win.sp(360)
+                wrapMode: Text.WordWrap
+                color: win.m3.surfaceVariantInk
+                text: qsTr("New name for %1.").arg(editing)
+            }
             TextField {
                 id: renameField
                 text: draftName
-                color: win.m3.surfaceInk
-                Layout.fillWidth: true
-                onAccepted: renameDlg.accept()
+                implicitWidth: win.sp(320)
+                onAccepted: if (text.trim() !== "") renameDlg.accept()
             }
         }
         onAccepted: { if (fx.renamePreset(editing, renameField.text)) { app.toastMsg(qsTr("Renamed")); editing = "" } }
@@ -1233,10 +1235,13 @@ component PresetsPage: Page {
         id: deleteDlg
         property string target: ""
         title: qsTr("Delete preset?")
-        contentItem: Label {
+        anchors.centerIn: parent
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {
+            Layout.preferredWidth: win.sp(360)
+            wrapMode: Text.WordWrap
+            color: win.m3.surfaceVariantInk
             text: qsTr("%1 will be removed.").arg(deleteDlg.target)
-            color: win.m3.surfaceVariantInk; font.pixelSize: win.sp(13); wrapMode: Text.Wrap
-            Layout.fillWidth: true
         }
         onAccepted: fx.deletePreset(deleteDlg.target)
     }
@@ -1290,8 +1295,8 @@ component AppsPage: Page {
                             id: appIcon
                             anchors.fill: parent
                             anchors.margins: 6
-                            source: model.icon
-                            visible: status === Image.Ready
+                            source: model.icon || ""
+                            visible: status === Image.Ready && source.toString() !== ""
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
                         }
@@ -1365,6 +1370,7 @@ component SettingsPage: Page {
                             return 0
                         }
                         onActivated: function(i) { fx.source = model[i].key }
+                        textRole: "label"
                         displayText: srcBox.model && srcBox.model[srcBox.currentIndex] ? srcBox.model[srcBox.currentIndex].label : ""
                         implicitWidth: win.sp(240)
                     }
@@ -1434,7 +1440,8 @@ component SettingsPage: Page {
                             color: sysPalette.highlight
                             border.color: look.accent === "system" ? win.m3.surfaceInk : "transparent"
                             border.width: 2
-                            ToolTip.visible: hovered; ToolTip.text: qsTr("Desktop accent")
+                            HoverHandler { id: accentHover }
+                            ToolTip.visible: accentHover.hovered; ToolTip.text: qsTr("Desktop accent")
                             MouseArea { anchors.fill: parent; onClicked: look.accent = "system" }
                         }
                         Item { Layout.fillWidth: true }
