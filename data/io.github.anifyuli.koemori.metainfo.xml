@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.anifyuli.koemori</id>
+  <name>Koemori Purevoice</name>
+  <summary>Voice effects for the microphone</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="koemori">
+    <name>Koemori</name>
+  </developer>
+  <description>
+    <p>Koemori Purevoice applies voice effects to your microphone: spectral noise reduction, noise gate, de-esser, compressor, limiter, automatic gain control and gain — without equalizers.</p>
+    <p>It creates a virtual microphone that recording apps use, follows the default input automatically, keeps a preset per source, and works on PipeWire or PulseAudio.</p>
+  </description>
+  <launchable type="desktop-id">io.github.anifyuli.koemori.desktop</launchable>
+  <url type="homepage">https://github.com/koemori/koemori</url>
+  <releases>
+    <release version="0.1.0" date="2026-10-25">
+      <description><p>First release: voice FX chain, presets, per-source memory, recording-app routing, tray, CLI, i18n.</p></description>
+    </release>
+  </releases>
+  <provides><binary>koemori</binary></provides>
+</component>

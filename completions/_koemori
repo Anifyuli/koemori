@@ -1,0 +1,13 @@
+#compdef koemori
+_koemori() {
+    local -a cmds files
+    cmds=(status on off config devices presets 'load:<preset>' 'save:<name>' delete rename import export backup restore undo redo quit help)
+    _arguments -C \
+        '1: :->cmd' \
+        '*: :->args'
+    case $state in
+        cmd) _describe 'command' cmds ;;
+        args) _files ;;
+    esac
+}
+_koemori "$@"

@@ -1,0 +1,52 @@
+#pragma once
+#include <QHash>
+#include <QList>
+#include <QObject>
+#include <QString>
+
+// One lasting connection to the sound server over libpulse: PulseAudio itself, or
+// PipeWire through pipewire-pulse. Calls block until the server answers (well under a
+// millisecond); use from the GUI thread. Without a server they return nothing.
+struct SourceInfo { // an input device (microphone, line-in, ...)
+    QString name, description;
+    int index = 0;
+    double volume = 100; // percent
+    QHash<QString, QString> props;
+    QString nodeName() const { return props.value("node.name"); } // PipeWire node, when known
+};
+
+struct SourceOutputInfo { // an app's recording stream
+    quint32 index = 0, source = 0;
+    QHash<QString, QString> props;
+    QString spec; // "float32le 2ch 48000Hz"
+    double volume = 100, latencyMs = 0;
+    bool muted = false, paused = false;
+};
+
+class Pulse : public QObject {
+    Q_OBJECT
+public:
+    static Pulse &get();
+
+    bool isPipeWire();
+    QList<SourceInfo> sources();          // real inputs; monitor sources are skipped
+    QString defaultSource();
+    void setDefaultSource(const QString &name);
+    QList<SourceOutputInfo> sourceOutputs();
+    void moveSourceOutput(quint32 index, const QString &source);
+    void setSourceOutputVolume(quint32 index, double percent);
+    void setSourceOutputMuted(quint32 index, bool muted);
+    bool loadModule(const QString &name, const QString &args);
+    void unloadModules(const QString &argsContain);
+
+signals:
+    void sourceOutputsChanged(bool added); // apps recording; added: a new one
+    void sourcesChanged();                 // sources, cards or the default; also after a reconnect
+    void lost();                           // connection gone; reconnects by itself
+
+private:
+    Pulse();
+    ~Pulse() override;
+    struct Private;
+    Private *d;
+};

@@ -1,0 +1,60 @@
+cmake_minimum_required(VERSION 3.21)
+project(koemori-purevoice VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Network Widgets DBus LinguistTools Test)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-simple)
+pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
+
+qt_standard_project_setup(REQUIRES 6.5)
+
+qt_add_executable(koemori
+    src/main.cpp src/cli.cpp src/controller.cpp src/backend.cpp src/pulse.cpp
+    src/micfx.cpp src/shell.cpp src/spectrum.cpp src/apps.cpp)
+file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} data/icons/*.svg)
+qt_add_qml_module(koemori URI Koemori QML_FILES Main.qml
+    RESOURCES data/koemori.svg data/icons/koemori-symbolic.svg data/fonts/Roboto.ttf data/fonts/OFL.txt
+    CHANGELOG.md ${ICONS})
+# UI translations, built into the binary (:/i18n/koemori_<lang>.qm). The CLI stays English.
+qt_add_translations(koemori TS_FILES i18n/koemori_en.ts
+    LUPDATE_OPTIONS -locations none)
+include(GNUInstallDirs)
+# LADSPA plugin (the whole voice-FX chain), loaded by the PipeWire filter-chain. The app finds it next to
+# itself (build dir) or at this path relative to its own (install, AppImage).
+add_library(koemori-fx MODULE src/ladspa_koemori.cpp src/micfx.cpp)
+set_target_properties(koemori-fx PROPERTIES PREFIX "" CXX_VISIBILITY_PRESET hidden)
+file(RELATIVE_PATH KOEMORI_PLUGIN_RELDIR "/${CMAKE_INSTALL_BINDIR}" "/${CMAKE_INSTALL_LIBDIR}/koemori")
+# libpipewire lives in its own module, loaded on PipeWire only (see src/pwcontrol.h).
+add_library(koemori-pipewire MODULE src/pwcontrol.cpp)
+set_target_properties(koemori-pipewire PROPERTIES PREFIX "" CXX_VISIBILITY_PRESET hidden)
+target_link_libraries(koemori-pipewire PRIVATE PkgConfig::PIPEWIRE PkgConfig::PULSE)
+add_dependencies(koemori koemori-fx koemori-pipewire)
+target_compile_definitions(koemori PRIVATE KOEMORI_VERSION="${PROJECT_VERSION}" KOEMORI_CMAKE_VERSION="${CMAKE_VERSION}"
+    KOEMORI_PLUGIN_RELDIR="${KOEMORI_PLUGIN_RELDIR}")
+target_link_libraries(koemori PRIVATE
+    Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::Widgets Qt6::DBus PkgConfig::PULSE)
+
+install(TARGETS koemori)
+install(TARGETS koemori-fx koemori-pipewire LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/koemori)
+install(FILES data/koemori.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/io.github.anifyuli.koemori.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+install(FILES data/koemori.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES data/koemori.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+install(FILES data/icons/koemori-symbolic.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps)
+install(DIRECTORY data/icons/hicolor DESTINATION ${CMAKE_INSTALL_DATADIR}/icons)
+install(FILES completions/koemori.bash DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions RENAME koemori)
+install(FILES completions/_koemori DESTINATION ${CMAKE_INSTALL_DATADIR}/zsh/site-functions)
+install(FILES completions/koemori.fish DESTINATION ${CMAKE_INSTALL_DATADIR}/fish/vendor_completions.d)
+
+enable_testing()
+add_executable(dsp_test tests/dsp_tests.cpp src/micfx.cpp)
+target_link_libraries(dsp_test PRIVATE m)
+target_compile_options(dsp_test PRIVATE -UNDEBUG) # the test is asserts: keep them in Release builds too
+add_test(NAME dsp_test COMMAND dsp_test)
+find_program(APPSTREAMCLI appstreamcli)
+if(APPSTREAMCLI)
+    add_test(NAME metainfo COMMAND ${APPSTREAMCLI} validate --no-net ${CMAKE_CURRENT_SOURCE_DIR}/data/io.github.anifyuli.koemori.metainfo.xml)
+endif()

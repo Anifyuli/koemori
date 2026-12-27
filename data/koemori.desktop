@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Koemori Purevoice
+GenericName=Microphone Effects
+Comment=Voice effects for your microphone: noise reduction, gate, de-esser, compression
+Exec=koemori
+Icon=koemori
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;Qt;
+Keywords=microphone;voice;noise;reduction;gate;compressor;de-esser;agc;voice changer;podcast; PipeWire;PulseAudio;
+StartupWMClass=koemori
