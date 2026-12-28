@@ -55,13 +55,9 @@ static QIcon trayIcon(bool dark)
     // The desktop only sees a Flatpak's icons that carry its id.
     const QString name = qEnvironmentVariable("FLATPAK_ID", "koemori") + "-symbolic";
     if (QIcon::hasThemeIcon(name)) return QIcon::fromTheme(name);
-    // Single bundled SVG recoloured per scheme (like Suzune) for crisp rendering.
-    QFile f(":/qt/qml/Koemori/data/icons/koemori-symbolic-dark.svg");
+    QFile f(":/qt/qml/Koemori/data/icons/koemori-symbolic.svg");
     if (!f.open(QIODevice::ReadOnly)) return QGuiApplication::windowIcon();
-    QByteArray svg = f.readAll();
-    // The bundled icon uses currentColor/#dfdfdf for dark scheme; force scheme color.
-    svg.replace("#dfdfdf", dark ? "#fcfcfc" : "#232629");
-    svg.replace("#232629", dark ? "#fcfcfc" : "#232629");
+    QByteArray svg = f.readAll().replace("#232629", dark ? "#fcfcfc" : "#232629");
     QIcon icon;
     for (int s : {16, 22, 24, 32, 48, 64}) { // rendered at each size: crisp, not upscaled
         QBuffer buf(&svg);

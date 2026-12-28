@@ -16,7 +16,7 @@ qt_add_executable(koemori
     src/micfx.cpp src/shell.cpp src/spectrum.cpp src/apps.cpp src/take.cpp src/calibration.cpp)
 file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} data/icons/*.svg)
 qt_add_qml_module(koemori URI Koemori QML_FILES Main.qml
-    RESOURCES data/koemori.svg data/icons/koemori-symbolic-dark.svg data/icons/koemori-symbolic-light.svg data/fonts/Roboto.ttf data/fonts/OFL.txt
+    RESOURCES data/koemori.svg data/fonts/Roboto.ttf data/fonts/OFL.txt
     CHANGELOG.md ${ICONS})
 # UI translations, built into the binary (:/i18n/koemori_<lang>.qm). The CLI stays English.
 qt_add_translations(koemori TS_FILES i18n/koemori_id.ts i18n/koemori_ja.ts
@@ -55,7 +55,7 @@ install(FILES data/koemori.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applicat
 install(FILES data/io.github.anifyuli.koemori.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 install(FILES data/koemori.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES data/koemori.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
-install(FILES data/icons/koemori-symbolic-dark.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps RENAME koemori-symbolic.svg)
+install(FILES data/icons/koemori-symbolic.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/symbolic/apps)
 install(FILES completions/koemori.bash DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions RENAME koemori)
 install(FILES completions/_koemori DESTINATION ${CMAKE_INSTALL_DATADIR}/zsh/site-functions)
 install(FILES completions/koemori.fish DESTINATION ${CMAKE_INSTALL_DATADIR}/fish/vendor_completions.d)

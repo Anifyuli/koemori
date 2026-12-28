@@ -38,6 +38,6 @@ License: BSD-3-Clause
  list of conditions and the following disclaimer are met. See
  src/rnnoise/COPYING.
 
-Files: data/icons/koemori-symbolic-dark.svg data/icons/koemori-symbolic-light.svg
+Files: data/icons/koemori-symbolic.svg
 Copyright: 2026 Anifyuli
 License: GPL-3.0-or-later
