@@ -1,0 +1,8 @@
+koemori (0.1.0-1) unstable; urgency=medium
+
+  * First release: voice effects for the microphone — spectral noise
+    reduction, noise gate, de-esser, compressor, limiter, automatic gain
+    control and gain; presets per source, recording-app routing, tray, CLI,
+    i18n.
+
+ -- Anifyuli <anifyuli@users.noreply.github.com>  Mon, 28 Dec 2026 10:30:00 +0700

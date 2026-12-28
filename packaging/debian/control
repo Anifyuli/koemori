@@ -1,0 +1,34 @@
+Source: koemori
+Section: sound
+Priority: optional
+Maintainer: Anifyuli <anifyuli@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.21),
+               pkgconf,
+               libpulse-dev,
+               libpipewire-0.3-dev,
+               qt6-base-dev (>= 6.5),
+               qt6-declarative-dev (>= 6.5),
+               qt6-declarative-dev-tools,
+               qt6-tools-dev,
+               qt6-l10n-tools
+Standards-Version: 4.7.0
+Homepage: https://github.com/Anifyuli/koemori
+Rules-Requires-Root: no
+
+Package: koemori
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         qml6-module-qtcore,
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-dialogs,
+         qml6-module-qtquick-layouts,
+         qml6-module-qtquick-templates,
+         qt6-svg-plugins
+Recommends: pipewire-bin
+Description: voice effects for the microphone
+ Koemori Purevoice applies voice effects to your microphone: spectral noise
+ reduction, noise gate, de-esser, compressor, limiter, automatic gain control
+ and gain — without equalizers. It creates a virtual microphone that recording
+ apps use, keeps a preset per source, and works on PipeWire or PulseAudio.

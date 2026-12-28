@@ -1,0 +1,34 @@
+# Build and install for your user:
+#   flatpak-builder --user --install --force-clean --install-deps-from=flathub flatpak-build packaging/flatpak/io.github.anifyuli.koemori.yml
+#
+# The runtime has no `pipewire` program, so Koemori uses its PulseAudio engine
+# here (over pipewire-pulse on PipeWire systems): same effects, a little more
+# latency. The PipeWire backend (pwcontrol + the `pipewire -c` filter-chain
+# client) only works outside the sandbox.
+id: io.github.anifyuli.koemori
+runtime: org.kde.Platform
+runtime-version: "6.12"
+sdk: org.kde.Sdk
+command: koemori
+rename-desktop-file: koemori.desktop
+rename-icon: koemori
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=all # pipewire-pulse only lets a sandbox move other apps' sound with this (and it covers the GPU)
+  - --socket=pulseaudio
+  - --talk-name=org.kde.StatusNotifierWatcher # tray icon
+modules:
+  - name: koemori
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - build
+          - .git
+          - .flatpak-builder
+          - flatpak-build

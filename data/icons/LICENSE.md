@@ -10,8 +10,9 @@ All icons are by Google and licensed under the Apache License 2.0
 - All other .svg files: Material Symbols (Rounded),
   https://github.com/google/material-design-icons
 
-Exception: `suzune-symbolic.svg` (the tray icon) and `laptop.svg` are part of Suzune
-Simpletune itself and are licensed GPL-3.0-or-later like the rest of the project.
+Exceptions: `koemori-symbolic-dark.svg` and `koemori-symbolic-light.svg`
+(the tray icons) are part of Koemori Purevoice itself and are licensed
+GPL-3.0-or-later like the rest of the project.
 
 Exception: `github.svg` is the GitHub mark from GitHub's Octicons
 (https://github.com/primer/octicons), MIT License, used only to link to the

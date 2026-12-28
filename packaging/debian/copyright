@@ -1,0 +1,43 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: koemori
+Source: https://github.com/Anifyuli/koemori
+
+Files: *
+Copyright: 2026 Anifyuli
+License: GPL-3.0-or-later
+ On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.
+
+Files: data/icons/*
+Copyright: Google LLC
+License: Apache-2.0
+ On Debian systems, the full text is in /usr/share/common-licenses/Apache-2.0.
+
+Files: data/icons/github.svg
+Copyright: GitHub Inc.
+License: MIT
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions: The above copyright
+ notice and this permission notice shall be included in all copies or
+ substantial portions of the Software.
+
+Files: data/fonts/*
+Copyright: 2011 The Roboto Project Authors
+License: OFL-1.1
+ See data/fonts/OFL.txt.
+
+Files: src/rnnoise/*
+Copyright: 2017 Mozilla, 2007-2017 Jean-Marc Valin, 2005-2017 Xiph.Org
+ Foundation, 2003-2004 Mark Borgerding
+License: BSD-3-Clause
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the above copyright notice, this
+ list of conditions and the following disclaimer are met. See
+ src/rnnoise/COPYING.
+
+Files: data/icons/koemori-symbolic-dark.svg data/icons/koemori-symbolic-light.svg
+Copyright: 2026 Anifyuli
+License: GPL-3.0-or-later

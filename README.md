@@ -54,6 +54,34 @@ koemori --help
   (gain → AGC → spectral NR → gate → de-esser → compressor → limiter), shared
   with the PulseAudio worker.
 
+## Install
+
+Prebuilt packages are attached to each [release](https://github.com/Anifyuli/koemori/releases):
+
+- **AppImage** — runs on Debian 12, Ubuntu 22.04 and newer:
+
+  ```sh
+  chmod +x Koemori_Purevoice-*-x86_64.AppImage
+  ./Koemori_Purevoice-*-x86_64.AppImage
+  ```
+
+- **Flatpak** — once the app is listed on [FlatPark](https://flatpark.org):
+
+  ```sh
+  flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+  flatpak install flatpark io.github.anifyuli.koemori
+  flatpak run io.github.anifyuli.koemori
+  ```
+
+  Until then, download the `.flatpak` bundle from Releases and run
+  `flatpak install --user koemori.flatpak` (use the file's real name).
+
+- **Arch** — `koemori-*.pkg.tar.zst` from Releases: `sudo pacman -U koemori-*.pkg.tar.zst`.
+
+In the Flatpak, Koemori uses the PulseAudio engine over pipewire-pulse (same
+effects, a little more latency); the PipeWire backend needs the other packages.
+
 ## Build
 
 ```sh

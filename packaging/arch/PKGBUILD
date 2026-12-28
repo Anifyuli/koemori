@@ -1,0 +1,32 @@
+# Maintainer: Anifyuli <anifyuli@users.noreply.github.com>
+# Not on the AUR. Releases carry the built package and this file with the checksum filled in.
+pkgname=koemori
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Voice effects for the microphone"
+arch=('x86_64')
+url="https://github.com/Anifyuli/koemori"
+license=('GPL-3.0-or-later' 'Apache-2.0' 'OFL-1.1' 'MIT' 'BSD-3-Clause')
+depends=('gcc-libs' 'glibc' 'hicolor-icon-theme' 'libpipewire' 'libpulse' 'qt6-base' 'qt6-declarative' 'qt6-svg')
+makedepends=('cmake' 'pkgconf' 'qt6-tools')
+optdepends=('pipewire: PipeWire backend with the least delay; PulseAudio works too')
+options=('!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP') # filled in by the release (updpkgsums)
+
+build() {
+  cmake -S "$pkgname-$pkgver" -B build -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_SKIP_INSTALL_RPATH=ON -Wno-dev
+  cmake --build build
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "$pkgname-$pkgver/data/fonts/OFL.txt" "$pkgdir/usr/share/licenses/$pkgname/OFL.txt"
+  install -Dm644 "$pkgname-$pkgver/data/icons/LICENSE.md" "$pkgdir/usr/share/licenses/$pkgname/icons.md"
+  install -Dm644 "$pkgname-$pkgver/src/rnnoise/COPYING" "$pkgdir/usr/share/licenses/$pkgname/rnnoise-COPYING"
+}
