@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/Anifyuli/koemori/releases/download/v0.1.0/Koemori_Purevoice-0.1.0-x86_64.AppImage">
-    <img src="data/koemori.png" alt="Koemori Purevoice" width="128" height="128">
+    <img src="https://raw.githubusercontent.com/Anifyuli/koemori/master/data/koemori.png" alt="Koemori Purevoice" width="128" height="128">
   </a>
 </p>
 
@@ -20,7 +20,7 @@ Koemori creates a virtual microphone (`Koemori Purevoice`) that recording apps
 use instead of the real input. It follows the default source automatically,
 keeps a preset per source, and routes individual apps around the FX when needed.
 
-![Koemori Voice page](data/screenshots/voice.png)
+![Koemori Voice page](https://raw.githubusercontent.com/Anifyuli/koemori/master/data/screenshots/voice.png)
 
 ## Effects
 
