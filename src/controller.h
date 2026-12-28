@@ -1,5 +1,6 @@
 #pragma once
 #include "backend.h"
+#include <cmath>
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
@@ -13,6 +14,8 @@ class Controller : public QObject {
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY stateChanged)
     Q_PROPERTY(QString preset READ preset NOTIFY stateChanged)
     Q_PROPERTY(bool modified READ modified NOTIFY stateChanged)
+    Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY valuesChanged)
+    Q_PROPERTY(double outputPeak READ outputPeak NOTIFY outputPeakChanged)
     // All effect values at once: {gainDb, agc, agcDb, nr, nrAmount, gate, gateDb,
     // deess, deessDb, comp, compDb, compRatio, compAtk, compRel, limiter, limiterDb}.
     // QML binds eq.fx.gainDb etc.; setFx() is the only way to change one.
@@ -24,6 +27,7 @@ class Controller : public QObject {
     Q_PROPERTY(QString deviceLabel READ deviceLabel NOTIFY stateChanged)
     Q_PROPERTY(QString deviceKind READ deviceKind NOTIFY stateChanged)
     Q_PROPERTY(QString backend READ backendName NOTIFY stateChanged)
+    Q_PROPERTY(bool showInternalDevices READ showInternalDevices WRITE setShowInternalDevices NOTIFY devicesChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY historyChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY historyChanged)
 
@@ -45,6 +49,8 @@ public:
     QString deviceLabel() const { return device_.value("label").toString(); }
     QString deviceKind() const { return device_.value("kind").toString(); }
     QString backendName() const { return backend_->name(); }
+    bool showInternalDevices() const;
+    void setShowInternalDevices(bool on);
     bool live() const { return live_; }
     void sourcesChanged(); // a source, card or the default changed: check soon
     void setExcluded(const QStringList &apps); // these bypass the FX
@@ -54,6 +60,11 @@ public:
     Q_INVOKABLE bool undo();
     Q_INVOKABLE bool redo();
     Q_INVOKABLE bool neverUsed() const; // the FX was never turned on: time for the guide
+    Q_INVOKABLE bool muted() const; // FX mute state
+    Q_INVOKABLE void setMuted(bool on); // toggle FX mute
+    double outputPeak() const { return outputPeak_; }
+    void setOutputPeak(double p) { if (std::fabs(p - outputPeak_) > 1e-4) { outputPeak_ = p; emit outputPeakChanged(); } }
+
 
     Q_INVOKABLE bool setFx(const QString &key, const QVariant &value);
     Q_INVOKABLE QVariantMap presetFx(const QString &name) const; // values as saved (defaults if none)
@@ -80,6 +91,7 @@ public:
 signals:
     void stateChanged();
     void valuesChanged();
+    void outputPeakChanged();
     void presetsChanged();
     void devicesChanged();
     void historyChanged();
@@ -109,6 +121,7 @@ private:
 
     std::unique_ptr<Backend> backend_;
     Fx cur_;
+    double outputPeak_ = 0;
     QString preset_ = "Natural";
     QVariantMap device_; // key, source, node, label, kind
     bool live_, enabled_ = false, modified_ = false;

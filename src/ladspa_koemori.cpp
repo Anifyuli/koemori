@@ -41,7 +41,7 @@ enum : int { HardRT = 4 };
 enum : int {
     InL, InR, OutL, OutR,
     Gain, Agc, AgcTarget, Nr, NrAmount, Gate, GateThr, Deess, DeessThr,
-    CompOn, CompThr, CompRatio, CompAtk, CompRel, Limiter, LimCeil, Count
+    CompOn, CompThr, CompRatio, CompAtk, CompRel, Limiter, LimCeil, Mute, Count
 };
 
 struct Node {
@@ -57,12 +57,13 @@ const LADSPA_PortDescriptor kPorts[] = {
     PortInput | PortControl, PortInput | PortControl, PortInput | PortControl, PortInput | PortControl,
     PortInput | PortControl, PortInput | PortControl, PortInput | PortControl, PortInput | PortControl,
     PortInput | PortControl, PortInput | PortControl, PortInput | PortControl, PortInput | PortControl,
+    PortInput | PortControl,
 };
 const char *const kNames[] = {
     "InL", "InR", "OutL", "OutR",
     "Gain", "AGC", "AGC Target", "Noise Reduction", "NR Amount", "Gate", "Gate Threshold",
     "De-esser", "De-ess Threshold", "Comp On", "Comp Threshold", "Comp Ratio", "Comp Attack",
-    "Comp Release", "Limiter", "Limiter Ceiling",
+    "Comp Release", "Limiter", "Limiter Ceiling", "Mute",
 };
 const LADSPA_PortRangeHint kHints[] = {
     {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0},
@@ -82,6 +83,7 @@ const LADSPA_PortRangeHint kHints[] = {
     {HintBelow | HintAbove | HintDefault0, 10, 1000},
     {HintToggled | HintBelow | HintAbove | HintDefault0, 0, 1},
     {HintBelow | HintAbove | HintDefault0, -12, 0},
+    {HintToggled | HintBelow | HintAbove | HintDefault0, 0, 1},
 };
 
 LADSPA_Handle instantiate(const LADSPA_Descriptor *, unsigned long rate) { return new Node(rate); }
@@ -112,6 +114,7 @@ void run(LADSPA_Handle h, unsigned long n)
     f.compReleaseMs = *c->port[CompRel];
     f.limiter = *c->port[Limiter] > 0.5f;
     f.limiterDb = *c->port[LimCeil];
+    f.mute = *c->port[Mute] > 0.5f;
     c->fx.set(f);
     if (c->buf.size() < n * 2) c->buf.resize(n * 2);
     for (unsigned long i = 0; i < n; ++i) {

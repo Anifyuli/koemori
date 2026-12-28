@@ -3,6 +3,8 @@
 #include <deque>
 #include <vector>
 
+struct DenoiseState;
+
 // One set of voice-effect settings. Plain numbers and bools so the same
 // struct maps to QML properties, LADSPA control ports and the CLI.
 struct Fx {
@@ -22,10 +24,11 @@ struct Fx {
     double compReleaseMs = 180;
     bool limiter = true;     // safety ceiling
     double limiterDb = -1.0; // ceiling, dBFS
+    bool mute = false;       // silence the output (bypasses the chain)
 
     bool isNeutral() const
     {
-        return gainDb == 0 && !agc && !noiseReduction && !gate && !deesser && !compressor && !limiter;
+        return gainDb == 0 && !agc && !noiseReduction && !gate && !deesser && !compressor && !limiter && !mute;
     }
 };
 
@@ -37,14 +40,17 @@ struct Fx {
 class MicFx {
 public:
     explicit MicFx(double rate = 48000);
+    ~MicFx();
     void setRate(double rate);
     void reset() { setRate(rate_); } // clear all filter state, keep settings
     void set(const Fx &f);
     const Fx &fx() const { return fx_; }
     // What the noise reducer adds when on, in samples (0 when off).
-    double latencyFrames() const { return fx_.noiseReduction ? double(n_ - hop_) : 0; }
+    double latencyFrames() const { return fx_.noiseReduction ? double(nrN_) : 0; }
     // n frames, interleaved L/R, processed in place.
     void process(float *data, long frames);
+    // Peak of the last processed block (0..1, linear), for output metering.
+    float outputPeak() const { return outputPeak_; }
 
 private:
     struct Channel {
@@ -59,20 +65,28 @@ private:
     struct Hp { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0; };
 
     void specFrame(Channel &c, float *buf); // in place: windowed frame -> filtered frame
+    void rnFrame(Channel &c, float *in, float *outBuf);
     double hpRun(Hp &h, double x) const;
     void setHpRate();
+    void setupNr();
+    void freeRn();
 
     Fx fx_;
     double rate_ = 48000;
-    int n_ = 2048, hop_ = 512;
+    int n_ = 2048, hop_ = 512;   // spectral NR (fallback)
+    int nrN_ = 480;               // active NR frame size (RNNoise=480, spectral=n_)
     std::vector<double> win_;    // periodic Hann, analysis and synthesis
     std::vector<double> tap_;    // overlap-add normalisation per hop phase
     Channel ch_[2];
     std::deque<float> out_[2];   // post-NR stream the dynamics stage reads
     std::vector<float> frameBuf_;// n_ scratch for specFrame
+    std::vector<float> rnIn_;    // rnnoise frame scratch
+    std::vector<float> rnOut_;   // rnnoise frame scratch
     std::vector<float> x1_;      // gained scratch, frames*2
     Hp hp_[2];
     bool hpRate_ = false;
+    DenoiseState *rn_[2] = {nullptr, nullptr};
+    bool useRnnoise_ = false;
 
     // Dynamics state (runs on the post-NR stream).
     double env_ = 0, envDb_ = -120;          // shared voice envelope
@@ -81,4 +95,5 @@ private:
     double essEnv_ = 0, essGainDb_ = 0;
     double limEnv_ = 0, limGainDb_ = 0;
     double curGainDb_ = 0;                   // smoothed input trim
+    float outputPeak_ = 0;                   // peak of the last processed block
 };

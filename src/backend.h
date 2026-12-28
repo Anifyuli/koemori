@@ -2,6 +2,7 @@
 #include "micfx.h"
 #include <QLoggingCategory>
 #include <QStringList>
+#include <functional>
 #include <memory>
 
 Q_DECLARE_LOGGING_CATEGORY(lcKoemori) // qCDebug(lcKoemori): shown with --verbose
@@ -21,6 +22,7 @@ public:
     // Point the chain at another input while running; false = caller should restart.
     virtual bool retarget(const QString &source) { Q_UNUSED(source); return false; }
     virtual void setExcluded(const QStringList &) {} // apps that bypass the FX
+    virtual void setOutputPeakCallback(std::function<void(double)>) {} // called with output peak (0..1)
     virtual QString name() const = 0;
 };
 

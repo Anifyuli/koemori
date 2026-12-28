@@ -87,6 +87,8 @@ static int run(int argc, char *argv[], QByteArray &restart, bool &hidden)
     }
 
     setNames();
+    // As the variable that Qt and KDE read, so their own dialogs match.
+    if (const QString l = Shell::language(); l != "system") qputenv("LANGUAGE", l.toUtf8());
     QGuiApplication::setDesktopFileName(qEnvironmentVariable("FLATPAK_ID", "koemori"));
     QApplication app(argc, argv); // widgets only for the tray menu
     QTranslator translator;
@@ -116,8 +118,8 @@ static int run(int argc, char *argv[], QByteArray &restart, bool &hidden)
     Spectrum spec;
     Take take(&ctl);
     Apps apps;
-    Shell shell;
-    shell.setController(&ctl);
+    Shell shell(&ctl);
+    QObject::connect(&apps, &Apps::excludedChanged, &ctl, &Controller::setExcluded);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("fx"), &ctl);
@@ -164,16 +166,26 @@ static int run(int argc, char *argv[], QByteArray &restart, bool &hidden)
         });
     });
 
-    // The level meter taps the same input the FX see; retap when the pinned source changes.
-    QString specTarget = ctl.source();
+    // The level meter taps the same input the FX see; retap when source/enable changes.
+    QString specTarget = QStringLiteral("\x01");
+    bool specEnabled = !ctl.enabled();
     const auto syncSpec = [&] {
-        if (ctl.source() == specTarget) return;
-        specTarget = ctl.source();
+        const QString want = (ctl.enabled() ? QStringLiteral("koemori_mic") : ctl.source());
+        if (want == specTarget && ctl.enabled() == specEnabled) return;
+        specTarget = want;
+        specEnabled = ctl.enabled();
         spec.setTarget(specTarget);
     };
     QObject::connect(&ctl, &Controller::stateChanged, &app, syncSpec);
     syncSpec();
 
+    QObject::connect(&shell, &Shell::restartRequested, &app, [&](bool showWin) {
+        auto *w = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
+        hidden = !showWin && !(w && w->isVisible());
+        restart = QFile::encodeName(Shell::program());
+        QMetaObject::invokeMethod(&app, &QCoreApplication::quit, Qt::QueuedConnection);
+    });
+    QObject::connect(&shell, &Shell::quitRequested, &app, &QCoreApplication::quit);
     QObject::connect(&shell, &Shell::showWindowRequested, &app, show);
     QObject::connect(&shell, &Shell::toggleWindowRequested, &app, [&] {
         for (QWindow *w : QGuiApplication::allWindows()) {
@@ -191,8 +203,11 @@ int main(int argc, char *argv[])
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QByteArray restart;
     bool hidden = false;
+    const bool hadLanguage = qEnvironmentVariableIsSet("LANGUAGE");
+    const QByteArray language = qgetenv("LANGUAGE");
     const int code = run(argc, argv, restart, hidden);
     if (restart.isEmpty()) return code;
+    hadLanguage ? qputenv("LANGUAGE", language) : qunsetenv("LANGUAGE"); // run() may have set another
     execl(restart.constData(), restart.constData(), hidden ? "--headless" : nullptr, static_cast<char *>(nullptr));
     std::perror("koemori: could not start the updated version");
     return 1;

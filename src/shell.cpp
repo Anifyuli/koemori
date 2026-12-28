@@ -1,165 +1,344 @@
 #include "shell.h"
 #include "controller.h"
-#include <QAction>
-#include <QImage>
+#include <QBuffer>
+#include <QClipboard>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QEvent>
+#include <QFontDatabase>
+#include <QFontInfo>
 #include <QGuiApplication>
-#include <QMenu>
+#include <QImageReader>
 #include <QPixmap>
-#include <QProcess>
 #include <QSettings>
+#include <QTimer>
+#include <QProcess>
+#include <QRegularExpression>
 #include <QStandardPaths>
-#include <QSystemTrayIcon>
-#include <QUrl>
+#include <QStyleHints>
+#include <QSysInfo>
+#include <QVariantMap>
+#include <pulse/version.h>
+#include <algorithm>
+#include <ctime>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <cmath>
 
-namespace {
-// Tray menu icon: the first name the system icon theme has (so it matches the
-// desktop), else one of our bundled icons.
-QIcon themed(std::initializer_list<const char *> names, const char *bundled)
-{
-    for (const char *n : names)
-        if (QIcon::hasThemeIcon(QLatin1String(n))) return QIcon::fromTheme(QLatin1String(n));
-    return bundled ? QIcon(QString("qrc:/qt/qml/Koemori/data/icons/") + QLatin1String(bundled) + ".svg") : QIcon();
-}
+static bool inFlatpak() { return qEnvironmentVariableIsSet("FLATPAK_ID"); }
 
-// Monochrome tray icon from our symbolic SVG, like suzune's.
-QIcon trayIcon()
-{
-    QFile f(":/qt/qml/Koemori/data/icons/koemori-symbolic.svg");
-    if (!f.open(QIODevice::ReadOnly)) return QGuiApplication::windowIcon();
-    const QImage img = QImage::fromData(f.readAll());
-    if (img.isNull()) return QGuiApplication::windowIcon();
-    QIcon icon;
-    icon.addPixmap(QPixmap::fromImage(img));
-    return icon;
-}
-
-QString autostartFile()
+static QString autostartFile()
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/koemori.desktop";
 }
-} // namespace
 
-Shell::Shell(QObject *parent) : QObject(parent)
+// Tray menu icon: the first name the system icon theme has (so it matches the
+// desktop), else one of our bundled Material icons.
+static QIcon themed(std::initializer_list<const char *> names, const char *bundled)
 {
-    tray_ = QSettings().value("tray", true).toBool();
-    if (tray_ && QSystemTrayIcon::isSystemTrayAvailable()) startTray();
+    for (const char *n : names)
+        if (QIcon::hasThemeIcon(n)) return QIcon::fromTheme(n);
+    return bundled ? QIcon(QString(":/qt/qml/Koemori/data/icons/") + bundled + ".svg") : QIcon();
 }
 
-Shell::~Shell() { stopTray(); }
-
-void Shell::startTray()
+// Monochrome tray icon. Installed, it comes from the icon theme by name, so the panel
+// recolours it to match. Where the desktop has no such icon (AppImage, build dir), the
+// bundled copy is drawn to suit its light or dark scheme instead.
+static QIcon trayIcon(bool dark)
 {
-    if (trayIcon_ || !QSystemTrayIcon::isSystemTrayAvailable()) return;
-    trayIcon_ = new QSystemTrayIcon(this);
-    trayMenu_ = new QMenu();
-    QAction *show = trayMenu_->addAction(QGuiApplication::windowIcon(),
-                                       QCoreApplication::translate("tray", "Show Koemori Purevoice"));
-    trayToggle_ = trayMenu_->addAction(QCoreApplication::translate("tray", "Enable Effects"));
-    trayToggle_->setCheckable(true);
-    QAction *quit = trayMenu_->addAction(QCoreApplication::translate("tray", "Quit"));
-    trayIcon_->setContextMenu(trayMenu_);
-    trayIcon_->setToolTip(QStringLiteral("Koemori Purevoice"));
-    trayIcon_->setIcon(trayIcon());
-    trayIcon_->show();
+    // The desktop only sees a Flatpak's icons that carry its id.
+    const QString name = qEnvironmentVariable("FLATPAK_ID", "koemori") + "-symbolic";
+    if (QIcon::hasThemeIcon(name)) return QIcon::fromTheme(name);
+    // Single bundled SVG recoloured per scheme (like Suzune) for crisp rendering.
+    QFile f(":/qt/qml/Koemori/data/icons/koemori-symbolic-dark.svg");
+    if (!f.open(QIODevice::ReadOnly)) return QGuiApplication::windowIcon();
+    QByteArray svg = f.readAll();
+    // The bundled icon uses currentColor/#dfdfdf for dark scheme; force scheme color.
+    svg.replace("#dfdfdf", dark ? "#fcfcfc" : "#232629");
+    svg.replace("#232629", dark ? "#fcfcfc" : "#232629");
+    QIcon icon;
+    for (int s : {16, 22, 24, 32, 48, 64}) { // rendered at each size: crisp, not upscaled
+        QBuffer buf(&svg);
+        QImageReader r(&buf, "svg");
+        r.setScaledSize(QSize(s, s));
+        if (const QImage img = r.read(); !img.isNull()) icon.addPixmap(QPixmap::fromImage(img));
+    }
+    if (icon.isNull()) return QGuiApplication::windowIcon(); // no SVG image plugin
+    return icon;
+}
 
-    connect(show, &QAction::triggered, this, &Shell::showWindowRequested);
-    connect(trayIcon_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
+QString Shell::program()
+{
+    const QString self = QCoreApplication::applicationFilePath(), dir = qEnvironmentVariable("APPDIR");
+    // Both are inherited by whatever an AppImage starts, so only believe them inside it.
+    return !dir.isEmpty() && self.startsWith(dir + '/') ? qEnvironmentVariable("APPIMAGE", self) : self;
+}
+
+// Which file is at the program's path now; empty while there is none to run, or while it
+// is so new that the rest of the package may still be on its way.
+static QByteArray programId(bool settled)
+{
+    const QByteArray path = QFile::encodeName(Shell::program());
+    struct stat st;
+    if (stat(path, &st) != 0 || access(path, X_OK) != 0 || (settled && std::time(nullptr) - st.st_ctime < 3)) return {};
+    return QByteArray::number(qulonglong(st.st_dev)) + ':' + QByteArray::number(qulonglong(st.st_ino)) + ':'
+           + QByteArray::number(qlonglong(st.st_mtime));
+}
+
+Shell::Shell(Controller *eq, QObject *parent) : QObject(parent), eq_(eq), startedFrom_(programId(false))
+{
+    qApp->installEventFilter(this);
+    icon_.setIcon(trayIcon(desktopDark()));
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &Shell::schemeChanged);
+    // Outside KDE, the AppImage's Qt doesn't know the scheme: ask the desktop itself.
+    static const QString portal = "org.freedesktop.portal.Desktop", path = "/org/freedesktop/portal/desktop",
+                         settings = "org.freedesktop.portal.Settings", group = "org.freedesktop.appearance", key = "color-scheme";
+    auto bus = QDBusConnection::sessionBus();
+    bus.connect(portal, path, settings, "SettingChanged", this, SLOT(portalSetting(QString, QString, QDBusVariant)));
+    auto *w = new QDBusPendingCallWatcher(bus.asyncCall(QDBusMessage::createMethodCall(portal, path, settings, "Read") << group << key), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
+        const QDBusPendingReply<QDBusVariant> r = *w;
+        if (!r.isError()) portalSetting(group, key, r.value());
+        w->deleteLater();
+    });
+    menu_.addAction(QGuiApplication::windowIcon(), tr("Show Koemori Purevoice"), this, &Shell::showWindowRequested);
+    // A plain action whose icon + text show the state (sync() swaps them); click toggles.
+    bypass_ = menu_.addAction(QString(), this, [this] { eq_->setEnabled(!eq_->enabled()); });
+    mute_ = menu_.addAction(QString(), this, [this] { eq_->setMuted(!eq_->muted()); });
+    // Quick preset switch, pinned ones first. Rebuilt eagerly (not on aboutToShow):
+    // the KDE/GNOME tray renders menus over D-Bus and may never emit that signal.
+    presets_.setTitle(tr("Preset"));
+    presets_.setToolTipsVisible(true);
+    presets_.setIcon(themed({"bookmarks", "starred", "favorite"}, "star"));
+    menu_.addMenu(&presets_);
+    connect(eq_, &Controller::presetsChanged, this, [this] { presetsKey_.clear(); rebuildPresets(); }); // a note may have changed
+    connect(eq_, &Controller::stateChanged, this, &Shell::rebuildPresets);
+    rebuildPresets();
+    menu_.addSeparator();
+    menu_.addAction(themed({"application-exit", "system-log-out"}, nullptr), tr("Quit"), qApp, &QCoreApplication::quit);
+    icon_.setContextMenu(&menu_);
+    connect(&icon_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
         if (r == QSystemTrayIcon::Trigger) emit toggleWindowRequested();
     });
-    connect(trayToggle_, &QAction::triggered, this, [this](bool on) {
-        if (ctrl_) ctrl_->setEnabled(on);
-        else QSettings().setValue("enabled", on);
-    });
-    connect(quit, &QAction::triggered, qApp, &QCoreApplication::quit);
-    wireController();
+    connect(eq_, &Controller::stateChanged, this, &Shell::sync);
+    connect(eq_, &Controller::valuesChanged, this, &Shell::sync);
+    sync();
+    icon_.setVisible(tray());
 }
 
-void Shell::wireController()
+void Shell::portalSetting(const QString &group, const QString &key, const QDBusVariant &value)
 {
-    if (!trayIcon_ || !ctrl_) return;
-    QObject::connect(ctrl_, &Controller::stateChanged, this, [this] {
-        trayToggle_->setChecked(ctrl_->enabled());
-        trayIcon_->setToolTip(ctrl_->enabled() ? QStringLiteral("Koemori Purevoice — FX on")
-                                               : QStringLiteral("Koemori Purevoice — FX off"));
-    });
+    if (group != "org.freedesktop.appearance" || key != "color-scheme") return;
+    QVariant v = value.variant();
+    if (v.canConvert<QDBusVariant>()) v = v.value<QDBusVariant>().variant(); // Read wraps it twice
+    portalScheme_ = v.toInt();
+    schemeChanged();
 }
 
-void Shell::stopTray()
+bool Shell::desktopDark() const
 {
-    delete trayIcon_;
-    trayIcon_ = nullptr;
-    trayMenu_ = nullptr;
-    trayToggle_ = nullptr;
+    const Qt::ColorScheme s = QGuiApplication::styleHints()->colorScheme();
+    if (s != Qt::ColorScheme::Unknown) return s == Qt::ColorScheme::Dark;
+    return portalScheme_ == 1 || portalScheme_ == -1; // GNOME's light style is "no preference"
 }
 
-void Shell::setTray(bool on)
+void Shell::schemeChanged()
 {
-    QSettings().setValue("tray", on);
-    if (on != tray_) {
-        tray_ = on;
-        on ? startTray() : stopTray();
-        emit trayChanged();
-    }
+    icon_.setIcon(trayIcon(desktopDark()));
+    emit changed();
 }
 
-void Shell::setController(Controller *c)
+void Shell::rebuildPresets()
 {
-    ctrl_ = c;
-    wireController();
-    if (trayToggle_) {
-        trayToggle_->setChecked(c->enabled());
-        trayIcon_->setToolTip(c->enabled() ? QStringLiteral("Koemori Purevoice — FX on")
-                                           : QStringLiteral("Koemori Purevoice — FX off"));
-    }
+    const QStringList pinned = eq_->pinned();
+    QStringList rest = eq_->presets();
+    // stateChanged also fires on every slider step: only redo the menu when it would differ.
+    const QString key = pinned.join('\n') + '\t' + rest.join('\n') + '\t' + eq_->preset();
+    if (key == presetsKey_) return;
+    presetsKey_ = key;
+    presets_.clear();
+    for (const QString &p : pinned) rest.removeAll(p);
+    static const QIcon pin = themed({"window-pin", "pin", "emblem-favorite"}, "push_pin");
+    auto add = [this, &pinned](const QString &name) {
+        QAction *a = presets_.addAction(name, this, [this, name] { eq_->loadPreset(name); });
+        a->setToolTip(eq_->presetHint(name));
+        if (pinned.contains(name)) a->setIcon(pin);
+        a->setCheckable(true);
+        a->setChecked(name == eq_->preset());
+    };
+    for (const QString &p : pinned) add(p);
+    if (!pinned.isEmpty() && !rest.isEmpty()) presets_.addSeparator();
+    for (const QString &p : rest) add(p);
 }
 
-bool Shell::autostart() const { return QFile::exists(autostartFile()); }
+void Shell::sync()
+{
+    static const QIcon on = themed({"view-media-equalizer", "audio-volume-high", "multimedia-volume-control"}, "tune_fill");
+    static const QIcon off = themed({"audio-volume-muted", "media-playback-pause"}, "tune");
+    bypass_->setIcon(eq_->enabled() ? on : off);
+    bypass_->setText(eq_->enabled() ? tr("Bypass") : tr("Bypass: on"));
+    bypass_->setToolTip(eq_->enabled() ? tr("Bypass effects (send raw mic)") : tr("Turn effects back on"));
+    static const QIcon mOn = themed({"mic", "audio-input-microphone"}, "speaker_fill");
+    static const QIcon mOff = themed({"mic-off", "microphone-disabled"}, "speaker");
+    mute_->setIcon(eq_->muted() ? mOff : mOn);
+    mute_->setText(eq_->muted() ? tr("Mute: on") : tr("Mute: off"));
+    mute_->setToolTip(eq_->muted() ? tr("Click to unmute") : tr("Click to mute"));
+    icon_.setToolTip(QString("Koemori Purevoice\n%1 · %2%3%4")
+                         .arg(eq_->deviceLabel(), eq_->preset(), eq_->enabled() ? "" : tr(" (bypassed)"), eq_->muted() ? tr(" (muted)") : ""));
+}
+
+bool Shell::autostart() const { return autostartOn(); }
+bool Shell::autostartOn() { return inFlatpak() ? QSettings().value("autostart").toBool() : QFile::exists(autostartFile()); }
 
 void Shell::setAutostart(bool on)
 {
     if (on == autostart()) return;
+    if (writeAutostart(on)) emit changed();
+}
+
+bool Shell::writeAutostart(bool on)
+{
+    if (inFlatpak()) { // ask the desktop, through its portal
+        auto ask = QDBusMessage::createMethodCall("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                                                  "org.freedesktop.portal.Background", "RequestBackground");
+        ask << QString() << QVariantMap{{"autostart", on}, {"commandline", QStringList{"koemori", "--headless"}},
+                                        {"reason", QCoreApplication::translate("Shell", "Start Koemori on login")}};
+        // ponytail: takes the request as granted; listen to its Response signal if desktops start refusing.
+        if (QDBusConnection::sessionBus().call(ask).type() == QDBusMessage::ErrorMessage) return false;
+        QSettings().setValue("autostart", on);
+        return true;
+    }
     if (on) {
         QDir().mkpath(QFileInfo(autostartFile()).path());
         QFile f(autostartFile());
-        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
-        const QString prog = QCoreApplication::applicationFilePath();
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+        // Starts straight into the tray; quoted so paths with spaces work.
         f.write(QString("[Desktop Entry]\nType=Application\nName=Koemori Purevoice\n"
-                        "Comment=Voice effects for the microphone on login\nExec=\"%1\" --headless\nIcon=koemori\n"
+                        "Comment=Start Koemori on login\nExec=\"%1\" --headless\nIcon=koemori\n"
                         "Terminal=false\nX-GNOME-Autostart-enabled=true\n")
-                    .arg(prog).toUtf8());
+                    .arg(program()).toUtf8());
     } else {
         QFile::remove(autostartFile());
     }
-    emit autostartChanged();
+    return autostartOn() == on;
 }
 
-QString Shell::host()
+bool Shell::tray() const { return QSettings().value("tray", true).toBool(); }
+
+void Shell::setTray(bool on)
 {
-    static const QString h = [] {
-        const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP");
-        if (desktop.contains("KDE", Qt::CaseInsensitive)) return QStringLiteral("KDE");
-        if (desktop.contains("GNOME", Qt::CaseInsensitive) || desktop.contains("Pantheon", Qt::CaseInsensitive)
-            || desktop.contains("Budgie", Qt::CaseInsensitive)) return QStringLiteral("GNOME");
-        if (desktop.contains("XFCE", Qt::CaseInsensitive)) return QStringLiteral("XFCE");
-        if (desktop.contains("LXQt", Qt::CaseInsensitive)) return QStringLiteral("LXQt");
-        if (desktop.contains("Cinnamon", Qt::CaseInsensitive) || desktop.contains("X-Cinnamon", Qt::CaseInsensitive))
-            return QStringLiteral("Cinnamon");
-        if (desktop.contains("MATE", Qt::CaseInsensitive)) return QStringLiteral("MATE");
-        if (desktop.contains("i3", Qt::CaseInsensitive) || desktop.contains("sway", Qt::CaseInsensitive)
-            || desktop.contains("Hyprland", Qt::CaseInsensitive)) return QStringLiteral("Wayland");
-        if (desktop.contains("UKUI", Qt::CaseInsensitive)) return QStringLiteral("UKUI");
-        if (desktop.contains("DDE", Qt::CaseInsensitive)) return QStringLiteral("DDE");
-        if (desktop.contains("LXDE", Qt::CaseInsensitive)) return QStringLiteral("LXDE");
-        return QStringLiteral("Other");
-    }();
-    return h;
+    QSettings().setValue("tray", on);
+    icon_.setVisible(on);
+    emit changed();
 }
 
-QString Shell::theme() { return QSettings().value("theme", "system").toString(); }
-QString Shell::accent() { return QSettings().value("accent", "blue").toString(); }
-QString Shell::visualizerStyle() { return QSettings().value("visualizerStyle", "bars").toString(); }
-bool Shell::systemFont() { return QSettings().value("systemFont", true).toBool(); }
+bool Shell::visualizer() const { return QSettings().value("visualizer", true).toBool(); }
+
+void Shell::setVisualizer(bool on)
+{
+    QSettings().setValue("visualizer", on);
+    emit changed();
+}
+
+bool Shell::advanced() const { return QSettings().value("advanced", false).toBool(); }
+
+void Shell::setAdvanced(bool on)
+{
+    QSettings().setValue("advanced", on);
+    emit changed();
+}
+
+bool Shell::showKoemoriDevices() const { return QSettings().value("showKoemoriDevices", false).toBool(); }
+void Shell::setShowKoemoriDevices(bool on)
+{
+    QSettings().setValue("showKoemoriDevices", on);
+    emit changed();
+}
+
+QString Shell::language()
+{
+    const QString l = QSettings().value("language").toString();
+    return languages().contains(l) ? l : "system";
+}
+
+void Shell::setLanguage(const QString &code)
+{
+    if (code == language() || !languages().contains(code)) return;
+    QSettings().setValue("language", code);
+    emit changed();
+    // Read once, at the start (main.cpp). Not at once: a CLI command still gets its answer.
+    QTimer::singleShot(200, this, [this] { emit restartRequested(false); });
+}
+
+bool Shell::systemFont() const { return QSettings().value("systemFont", false).toBool(); }
+
+void Shell::setSystemFont(bool on)
+{
+    QSettings().setValue("systemFont", on);
+    emit changed();
+}
+
+QString Shell::systemFontFamily() const { return QFontDatabase::systemFont(QFontDatabase::GeneralFont).family(); }
+
+bool Shell::updated() const
+{
+    const QByteArray now = programId(true);
+    return !startedFrom_.isEmpty() && !now.isEmpty() && now != startedFrom_;
+}
+
+qreal Shell::fontScale() const
+{
+    const qreal px = QFontInfo(QFontDatabase::systemFont(QFontDatabase::GeneralFont)).pixelSize();
+    // Steps of 5 %, so the rounding of a pixel size doesn't count as a wish. Limits: what fits the layout.
+    return px > 0 ? std::clamp(std::round(px / (10 * 96 / 72.0) * 20) / 20, 0.85, 1.5) : 1;
+}
+
+bool Shell::eventFilter(QObject *o, QEvent *e)
+{
+    if (o == qApp && (e->type() == QEvent::ApplicationFontChange || e->type() == QEvent::ThemeChange)) emit changed();
+    if (o == qApp && e->type() == QEvent::ApplicationActivate && updated()) emit changed(); // back from updating
+    return QObject::eventFilter(o, e);
+}
+
+void Shell::copyText(const QString &text) const { QGuiApplication::clipboard()->setText(text); }
+
+QString Shell::changelog() const
+{
+    QFile f(":/qt/qml/Koemori/CHANGELOG.md");
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+}
+
+QVariantList Shell::techStack() const
+{
+    auto item = [](const QString &name, const QString &version) { return QVariantMap{{"name", name}, {"version", version}}; };
+    QVariantList l;
+    l << item("Qt", qVersion() == QString(QT_VERSION_STR) ? QString(qVersion())
+                                                           : tr("%1 (built with %2)").arg(qVersion(), QT_VERSION_STR));
+    l << item("Qt Quick Controls", tr("Material style"));
+    // PipeWire: ask the installed binary ("Linked with libpipewire X"); empty if absent.
+    QProcess pw;
+    pw.start("pipewire", {"--version"});
+    if (pw.waitForFinished(1500)) {
+        static const QRegularExpression ver(R"(Linked with libpipewire ([\d.]+))");
+        if (const auto m = ver.match(QString::fromUtf8(pw.readAllStandardOutput())); m.hasMatch())
+            l << item("PipeWire", m.captured(1));
+    }
+    l << item("libpulse", QString::fromLatin1(pa_get_library_version()));
+#if defined(__clang__)
+    const QString compiler = QString("Clang %1.%2").arg(__clang_major__).arg(__clang_minor__);
+#elif defined(__GNUC__)
+    const QString compiler = QString("GCC %1.%2").arg(__GNUC__).arg(__GNUC_MINOR__);
+#else
+    const QString compiler = tr("unknown compiler");
+#endif
+    l << item("C++", QString("C++%1 · %2").arg(__cplusplus / 100 % 100).arg(compiler));
+    l << item("CMake", KOEMORI_CMAKE_VERSION);
+    l << item(tr("System"), QSysInfo::prettyProductName() + " · " + QSysInfo::kernelType() + " " + QSysInfo::kernelVersion());
+    return l;
+}

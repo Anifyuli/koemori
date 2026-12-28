@@ -147,6 +147,33 @@ int main()
         assert(near(tailRms(a, N / 2) / tailRms(c, N / 2), 1.0, 0.15));
     }
 
+    { // Variable block sizes with NR on must never underrun to zero clicks.
+        Fx f; f.limiter = false; f.noiseReduction = true; f.nrAmount = 0.6;
+        std::vector<float> b(2 * N); fill(b, 0.25, 440);
+        MicFx fx(48000); fx.set(f);
+        const long sizes[] = {128, 256, 512, 1024, 300, 700, 512, 256};
+        long idx = 0;
+        for (long pos = 0; pos < N; ) {
+            const long chunk = std::min(sizes[idx++ % 8], N - pos);
+            fx.process(b.data() + pos * 2, chunk);
+            pos += chunk;
+        }
+        long zeroRun = 0;
+        for (long i = 10000; i < N; ++i) {
+            if (std::fabs(b[2 * i]) < 1e-6f) ++zeroRun;
+            else zeroRun = 0;
+            assert(zeroRun < 5);
+            assert(std::fabs(b[2 * i] - b[2 * (i - 1)]) < 0.03f);
+        }
+    }
+
+    { // Limiter off leaves a hot signal below 0 dBFS completely un-ducked.
+        Fx f; f.limiter = false; f.limiterDb = -12;
+        std::vector<float> b(2 * N); fill(b, 0.9, 440);
+        const auto out = run(f, b, N);
+        assert(near(tailRms(out, N / 2), tailRms(b, N / 2), 0.005));
+    }
+
     std::printf("dsp_test: all assertions passed\n");
     return 0;
 }

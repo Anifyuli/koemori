@@ -136,10 +136,11 @@ void Apps::setBypassed(const QString &id, bool bypassed)
     const App *a = find(id);
     if (!a) return;
     QStringList ex = QSettings().value("excluded").toStringList();
-    const QString name = a->props.value("application.name");
+    QString name = a->props.value("application.name");
+    if (name.isEmpty()) name = a->props.value("node.name");
     ex.removeAll(name);
     if (bypassed && !name.isEmpty()) ex << name;
     ex.removeDuplicates();
-    QSettings().setValue("excluded", ex);
+    emit excludedChanged(ex);
     emit dataChanged(index(0), index(qMax(0, rowCount() - 1)), {BypassedRole});
 }

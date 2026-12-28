@@ -4,6 +4,8 @@
 
 #include <pulse/simple.h>
 #include <QDebug>
+#include <algorithm>
+#include <cmath>
 
 namespace {
 constexpr int kRate = 48000;
@@ -35,8 +37,14 @@ void Take::record()
 {
     if (playActive_) return;
     if (recActive_) { stop(); return; }
+    if (recThread_.joinable()) {
+        if (recActive_) return;
+        recThread_.join(); // reap previous finished run
+    }
     buf_.clear();
     secs_ = 0;
+    liveSecs_ = 0;
+    have_ = false;
     recActive_ = true;
     level_ = 0;
     emit stateChanged();
@@ -58,6 +66,10 @@ void Take::stop()
 void Take::play()
 {
     if (recActive_ || playActive_ || buf_.empty()) return;
+    if (playThread_.joinable()) {
+        if (playActive_) return;
+        playThread_.join(); // reap previous finished run (prevents std::terminate)
+    }
     playActive_ = true;
     playStop_ = false;
     emit stateChanged();
@@ -102,6 +114,17 @@ void Take::recordMain(const QString &target)
         }
     }
     pa_simple_free(rec);
+    // Fade edges to avoid click/pop at start/stop (abrupt discontinuity).
+    const size_t fade = std::min(buf_.size() / (2 * kChannels), size_t(kRate / 50 * kChannels)); // 20 ms
+    for (size_t i = 0; i < fade; i += kChannels) {
+        const float g = float(i) / float(std::max<size_t>(1, fade - kChannels));
+        buf_[i] *= g;
+        buf_[i + 1] *= g;
+        const size_t j = buf_.size() - fade + i;
+        const float g2 = 1.0f - g;
+        buf_[j] *= g2;
+        buf_[j + 1] *= g2;
+    }
     recActive_ = false;
     level_ = 0;
     QMetaObject::invokeMethod(this, [this] {
@@ -126,10 +149,21 @@ void Take::playMain()
     }
     const size_t chunkFrames = kRate / 20; // 50 ms writes: stop reacts quickly
     std::vector<float> chunk(chunkFrames * kChannels);
+    const size_t fadeFrames = std::min(buf_.size() / (2 * kChannels), size_t(kRate / 50)); // 20 ms
     size_t pos = 0;
     while (pos < buf_.size() && !playStop_) {
         const size_t n = std::min(chunk.size(), buf_.size() - pos);
         std::copy_n(buf_.begin() + pos, n, chunk.begin());
+        // Safety fade at edges (covers old takes / any residual discontinuity).
+        for (size_t i = 0; i < n; i += kChannels) {
+            const size_t frame = (pos + i) / kChannels;
+            const size_t total = buf_.size() / kChannels;
+            float g = 1.0f;
+            if (frame < fadeFrames) g = float(frame) / float(std::max<size_t>(1, fadeFrames));
+            else if (frame + fadeFrames > total) g = float(total - frame) / float(std::max<size_t>(1, fadeFrames));
+            chunk[i] *= g;
+            chunk[i + 1] *= g;
+        }
         if (pa_simple_write(play, chunk.data(), n * sizeof(float), &err) < 0) break;
         pos += n;
     }

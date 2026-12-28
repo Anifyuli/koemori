@@ -39,7 +39,7 @@ private:
     void finish(bool ok);
 
     std::atomic<bool> running_{false}, connected_{false}, paused_{false};
-    std::atomic<QString *> pending_; // a new target while running
+    std::atomic<QString *> pending_{nullptr}; // a new target while running
     std::thread worker_;
     QVariantList bars_;
     double peak_ = 0;

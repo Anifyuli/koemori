@@ -25,6 +25,7 @@ public:
 
 signals:
     void listChanged();
+    void excludedChanged(const QStringList &apps);
 
 public:
     struct App { int index; QHash<QString, QString> props; QString key; double volume = 100; bool muted = false; };

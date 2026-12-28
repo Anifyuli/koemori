@@ -15,12 +15,15 @@
 struct Builtin { const char *name; const char *hint; Fx fx; };
 static const QList<Builtin> kBuiltins = {
     {"Natural", "No change: the voice as it is", {}},
-    {"Clean Voice", "Hiss and hum down, voice forward", {.gainDb = 0, .agc = false, .agcDb = -20, .noiseReduction = true, .nrAmount = 0.55, .gate = true, .gateDb = -55, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -24, .compRatio = 4, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Podcast", "Broadcast voice: denoised, even, close", {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.7, .gate = true, .gateDb = -50, .deesser = true, .deessDb = -30, .compressor = true, .compDb = -22, .compRatio = 5, .compAttackMs = 12, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
-    {"Gaming", "Chat voice: gated, present, never clipping", {.gate = true, .gateDb = -50, .compressor = true, .compDb = -20, .compRatio = 3, .compAttackMs = 10, .compReleaseMs = 120, .limiter = true, .limiterDb = -1}},
-    {"Quiet Room", "For noisy rooms: strongest cleanup first", {.noiseReduction = true, .nrAmount = 0.9, .gate = true, .gateDb = -45, .compressor = true, .compDb = -26, .compRatio = 3, .limiter = true, .limiterDb = -1}},
-    {"Loud & Clear", "Whisper to shout stays even", {.agc = true, .agcDb = -16, .compressor = true, .compDb = -18, .compRatio = 4, .limiter = true, .limiterDb = -1}},
-    {"Soft & Warm", "Gentle glue for soft-spoken moments", {.compressor = true, .compDb = -28, .compRatio = 2, .compAttackMs = 25, .compReleaseMs = 250, .limiter = true, .limiterDb = -3}},
+    {"Clean Voice", "Hiss and hum down, voice forward", {.gainDb = 0, .agc = false, .agcDb = -20, .noiseReduction = true, .nrAmount = 0.45, .gate = true, .gateDb = -52, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {"Mengajar", "Clear for teaching: steady, low noise, easy to hear", {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.55, .gate = true, .gateDb = -50, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 3.5, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {"Rapat", "Meeting/call: natural, denoised, stable level", {.agc = true, .agcDb = -19, .noiseReduction = true, .nrAmount = 0.50, .gate = true, .gateDb = -50, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -22, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {"Rekaman", "Recording: clean detail, gentle control", {.noiseReduction = true, .nrAmount = 0.35, .gate = true, .gateDb = -56, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -24, .compRatio = 2.5, .compAttackMs = 18, .compReleaseMs = 220, .limiter = true, .limiterDb = -1}},
+    {"Podcast", "Broadcast voice: denoised, even, close", {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.60, .gate = true, .gateDb = -48, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 4, .compAttackMs = 12, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
+    {"Gaming", "Chat voice: gated, present, never clipping", {.noiseReduction = true, .nrAmount = 0.30, .gate = true, .gateDb = -48, .compressor = true, .compDb = -20, .compRatio = 3, .compAttackMs = 10, .compReleaseMs = 140, .limiter = true, .limiterDb = -1}},
+    {"Quiet Room", "For noisy rooms: strongest cleanup first", {.noiseReduction = true, .nrAmount = 0.75, .gate = true, .gateDb = -45, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {"Loud & Clear", "Whisper to shout stays even", {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.25, .gate = true, .gateDb = -54, .compressor = true, .compDb = -20, .compRatio = 3.5, .compAttackMs = 10, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
+    {"Soft & Warm", "Gentle glue for soft-spoken moments", {.noiseReduction = true, .nrAmount = 0.20, .gate = true, .gateDb = -58, .compressor = true, .compDb = -28, .compRatio = 2, .compAttackMs = 25, .compReleaseMs = 250, .limiter = true, .limiterDb = -2}},
 };
 
 static QString presetDir()
@@ -48,7 +51,8 @@ static QVariantMap fxToMap(const Fx &f)
             {"deess", f.deesser}, {"deessDb", f.deessDb},
             {"comp", f.compressor}, {"compDb", f.compDb}, {"compRatio", f.compRatio},
             {"compAtk", f.compAttackMs}, {"compRel", f.compReleaseMs},
-            {"limiter", f.limiter}, {"limiterDb", f.limiterDb}};
+            {"limiter", f.limiter}, {"limiterDb", f.limiterDb},
+            {"mute", f.mute}};
 }
 
 static Fx fxFromMap(const QVariantMap &m)
@@ -64,6 +68,7 @@ static Fx fxFromMap(const QVariantMap &m)
     f.compRatio = d("compRatio", f.compRatio); f.compAttackMs = d("compAtk", f.compAttackMs);
     f.compReleaseMs = d("compRel", f.compReleaseMs);
     f.limiter = b("limiter", f.limiter); f.limiterDb = d("limiterDb", f.limiterDb);
+    f.mute = b("mute", f.mute);
     return f;
 }
 
@@ -88,6 +93,7 @@ static QVariantMap readPreset(const QString &name, bool &ok)
 Controller::Controller(bool live, QObject *parent)
     : QObject(parent), backend_(makeBackend()), live_(live)
 {
+    backend_->setOutputPeakCallback([this](double p) { setOutputPeak(p); });
     burst_.setSingleShot(true);
     burst_.setInterval(700);
     connect(&burst_, &QTimer::timeout, this, [this] { settled_ = snapshot(); });
@@ -134,16 +140,51 @@ Controller::Controller(bool live, QObject *parent)
 
 Controller::~Controller() = default;
 
+static QString displayLabel(QString label, const QString &name)
+{
+    if (name == QStringLiteral("koemori_capture")) return QStringLiteral("Koemori Capture");
+    if (name == QStringLiteral("koemori_mic")) return QStringLiteral("Koemori Purevoice");
+    if (label.isEmpty()) label = name;
+    if (label == name && (label.contains('_') || label.contains('-'))) {
+        for (QChar &c : label) if (c == '_' || c == '-') c = ' ';
+        bool cap = true;
+        for (int i = 0; i < label.size(); ++i) {
+            if (label[i].isSpace()) { cap = true; continue; }
+            if (cap) { label[i] = label[i].toUpper(); cap = false; }
+        }
+    }
+    return label;
+}
+
+bool Controller::showInternalDevices() const
+{
+    return QSettings().value("showKoemoriDevices", false).toBool();
+}
+
+void Controller::setShowInternalDevices(bool on)
+{
+    if (on == showInternalDevices()) return;
+    QSettings().setValue("showKoemoriDevices", on);
+    refreshDevices();
+    emit devicesChanged();
+}
+
 void Controller::refreshDevices()
 {
+    const bool showInternal = showInternalDevices();
     QVariantList l;
     for (const SourceInfo &s : Pulse::get().sources()) {
-        if (s.name == kFx) continue;
+        const QString node = s.nodeName();
+        const bool internal = s.name.startsWith(QStringLiteral("koemori")) || node.startsWith(QStringLiteral("koemori"));
+        // Always hide our own virtual output source from the selectable input list;
+        // it's the FX output, not a microphone to record from.
+        if (s.name == QString::fromLatin1(kFx)) continue;
+        if (!showInternal && internal) continue;
         QString kind = "Input";
         if (s.props["device.bus"] == "bluetooth" || s.props["device.api"] == "bluez5") kind = "Bluetooth";
         else if (s.props["device.bus"] == "usb") kind = "USB";
-        const QString label = s.description.isEmpty() ? s.name : s.description;
-        l << QVariantMap{{"key", s.name}, {"source", s.name}, {"node", s.nodeName()},
+        const QString label = displayLabel(s.description.isEmpty() ? s.name : s.description, s.name);
+        l << QVariantMap{{"key", s.name}, {"source", s.name}, {"node", node},
                          {"label", label}, {"kind", kind}};
     }
     if (l != devices_) {
@@ -301,6 +342,20 @@ void Controller::setEnabled(bool on)
     settingChanged();
 }
 
+bool Controller::muted() const { return cur_.mute; }
+
+void Controller::setMuted(bool on)
+{
+    if (on == cur_.mute) return;
+    QVariantMap m = fxToMap(cur_);
+    m["mute"] = on;
+    cur_ = fxFromMap(m);
+    touched();
+    if (enabled_ && live_) debounce_.start();
+    emit valuesChanged();
+    settingChanged();
+}
+
 QVariantMap Controller::fxMap() const { return fxToMap(cur_); }
 
 bool Controller::setFx(const QString &key, const QVariant &value)
@@ -417,6 +472,7 @@ bool Controller::deletePreset(const QString &name)
 bool Controller::renamePreset(const QString &from, const QString &to)
 {
     if (!usableName(to) || builtin(to) || builtin(from) || presets().contains(to) && to != from) return false;
+    if (to.size() > 60) return false;
     bool ok = false;
     QVariantMap m = readPreset(from, ok);
     if (!ok) return false;
@@ -445,8 +501,12 @@ bool Controller::setPresetNote(const QString &name, const QString &note)
     bool ok = false;
     QVariantMap m = readPreset(name, ok);
     if (!ok) return false;
-    m["note"] = note;
-    return save(presetDir() + "/" + name + ".json", QJsonDocument(QJsonObject::fromVariantMap(m)).toJson());
+    QString n = note.trimmed();
+    if (n.size() > 120) n = n.left(120);
+    m["note"] = n;
+    const bool saved = save(presetDir() + "/" + name + ".json", QJsonDocument(QJsonObject::fromVariantMap(m)).toJson());
+    if (saved) emit presetsChanged();
+    return saved;
 }
 
 void Controller::setPinned(const QString &name, bool pin)

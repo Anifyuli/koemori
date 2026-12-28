@@ -18,7 +18,7 @@ Without a command the window opens (or an open window is raised).
   set <key> <value>             change one setting, e.g. set compDb -20
                                 keys: gainDb agc agcDb nr nrAmount gate gateDb
                                       deess deessDb comp compDb compRatio
-                                      compAtk compRel limiter limiterDb
+                                      compAtk compRel limiter limiterDb mute
                                       source enabled preset
   devices                       list detected inputs (* = selected)
   presets                       list presets (* = active)

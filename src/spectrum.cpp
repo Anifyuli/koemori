@@ -108,12 +108,13 @@ void Spectrum::workerMain()
     next();
     while (running_) {
         next();
-        if (target.isEmpty()) { std::this_thread::sleep_for(std::chrono::milliseconds(200)); continue; }
+        // Empty target = follow default source.
+        const QByteArray tgt = target.toUtf8();
         // Open a record stream on the target; reconnect every ~2 s while silent.
         pa_sample_spec ss{PA_SAMPLE_FLOAT32LE, kRate, kChannels};
         const pa_buffer_attr attr{uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(kFrames * kChannels * 4)};
         int err = 0;
-        pa_simple *rec = pa_simple_new(nullptr, "Koemori meter", PA_STREAM_RECORD, target.toUtf8().constData(),
+        pa_simple *rec = pa_simple_new(nullptr, "Koemori meter", PA_STREAM_RECORD, tgt.isEmpty() ? nullptr : tgt.constData(),
                                        "Koemori level", &ss, nullptr, &attr, &err);
         if (!rec) { std::this_thread::sleep_for(std::chrono::milliseconds(500)); continue; }
         connected_ = true;
@@ -150,13 +151,20 @@ void Spectrum::workerMain()
             for (double v : smooth) bars << qBound(0.0, v, 1.0);
             QMetaObject::invokeMethod(this, [this, bars, pk, db, h = hist]() mutable {
                 if (bars != bars_) { bars_ = bars; emit barsChanged(); }
-                peak_ = qBound(0.0, 20 * std::log10(std::max(pk, 1e-6)) + 60, 1.0) / 60; // dBFS-ish 0..1
+                peak_ = qBound(0.0, pk, 1.0); // linear peak 0..1
                 emit peakChanged();
             }, Qt::QueuedConnection);
         }
         if (rec) pa_simple_free(rec);
         connected_ = false;
-        finish(false);
+        // Clear bars on disconnect so stale motion doesn't linger.
+        QMetaObject::invokeMethod(this, [this] {
+            bars_.clear();
+            peak_ = 0;
+            emit barsChanged();
+            emit peakChanged();
+            emit stateChanged();
+        }, Qt::QueuedConnection);
     }
 }
 

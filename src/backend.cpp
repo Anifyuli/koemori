@@ -43,8 +43,8 @@ static std::map<std::string, float> controls(const Fx &f)
         {"fx:Gate Threshold", float(f.gateDb)}, {"fx:De-esser", f.deesser},
         {"fx:De-ess Threshold", float(f.deessDb)}, {"fx:Comp On", f.compressor},
         {"fx:Comp Threshold", float(f.compDb)}, {"fx:Comp Ratio", float(f.compRatio)},
-        {"fx:Comp Attack", float(f.compAttackMs)}, {"fx:Comp Release", float(f.compReleaseMs)},
-        {"fx:Limiter", f.limiter},             {"fx:Limiter Ceiling", float(f.limiterDb)},
+        {"fx:Comp Attack", float(f.compAttackMs)},         {"fx:Comp Release", float(f.compReleaseMs)}, {"fx:Limiter", f.limiter},             {"fx:Limiter Ceiling", float(f.limiterDb)},
+        {"fx:Mute", f.mute},
     };
 }
 
@@ -202,6 +202,7 @@ class PulseBackend : public Backend {
     QString source;   // real source name we record from
     QString wantSource;
     QStringList excluded;
+    std::function<void(double)> onOutputPeak_;
 
     void applyRouting()
     {
@@ -244,6 +245,11 @@ class PulseBackend : public Backend {
             while (streaming && pa_simple_read(in, buf, bytes, &err) >= 0) {
                 { std::lock_guard l(m); if (dirty) { fx.set(pending); dirty = false; } }
                 fx.process(buf, long(frames));
+                if (onOutputPeak_) {
+                    double pk = 0;
+                    for (long i = 0; i < frames * 2; ++i) pk = std::max(pk, double(std::fabs(buf[i])));
+                    onOutputPeak_(pk);
+                }
                 if (pa_simple_write(o, buf, bytes, &err) < 0) break;
             }
             if (in) pa_simple_free(in);
@@ -312,6 +318,8 @@ public:
         excluded = apps;
         if (streaming) applyRouting();
     }
+
+    void setOutputPeakCallback(std::function<void(double)> cb) override { onOutputPeak_ = std::move(cb); }
 
     void stop() override
     {
