@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 — 2026-12-28
 
 - The level meters change colour with the level: amber when loud, red when about to clip.
   They replace the stripe in the microphone's meter.
+- A headset in the jack and the built-in microphone each keep their own sound, also where
+  the sound card shows them as one input. Both start from what that input had.
 
 ## 0.2.0 — 2026-12-28
 

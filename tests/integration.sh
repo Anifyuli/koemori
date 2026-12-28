@@ -1,8 +1,8 @@
 #!/bin/bash
 # The whole app against a private PipeWire: no sound card, and nothing of the user's
-# session is touched. Usage: integration.sh <koemori binary>. Exits 77 (skipped) without
-# the programs it needs.
-koemori=$(realpath "$1")
+# session is touched. Usage: integration.sh <koemori binary> <jack.so>. Exits 77
+# (skipped) without the programs it needs.
+koemori=$(realpath "$1") jack=$(realpath "$2")
 for p in pipewire wireplumber pipewire-pulse pactl parec python3; do command -v $p >/dev/null || { echo "skipped: no $p"; exit 77; }; done
 t=$(mktemp -d) && mkdir -p "$t"/{run,cfg/wireplumber/wireplumber.conf.d} && chmod 700 "$t/run" || exit 1
 export HOME=$t XDG_RUNTIME_DIR=$t/run XDG_CONFIG_HOME=$t/cfg XDG_DATA_HOME=$t/data XDG_STATE_HOME=$t/state XDG_CACHE_HOME=$t/cache
@@ -46,6 +46,16 @@ is preset "$(get preset)" Podcast
 is compDb "$(get compDb)" "compDb = -30"
 "$koemori" set source mic_b; is "other input" "$(get preset)" Natural
 "$koemori" set source auto; is "first input again" "$(get compDb)" "compDb = -30"
+
+echo "- the jack and the built-in microphone keep their own sound"
+stop; echo builtin >"$t/jack"
+LD_PRELOAD=$jack JACK=$t/jack "$koemori" --headless >>"$t/log" 2>&1 & app=$!; until_ '[ -S "$t/run/koemori.sock" ] && "$koemori" status >/dev/null'
+plug() { echo $1 >"$t/jack"; pactl set-source-volume mic_a $2; until_ "\"\$koemori\" status | grep -q '$1 — '"; }
+is "settings from before ports" "$(get compDb)" "compDb = -30"
+plug headset 90%; "$koemori" load Gaming
+plug builtin 80%; is "built-in" "$(get compDb)" "compDb = -30"
+plug headset 70%; is headset "$(get preset)" Gaming
+stop; start
 
 echo "- no preset or undo opens a muted microphone"
 "$koemori" load Gaming; is mute "$(get mute)" "mute = true"

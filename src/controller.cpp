@@ -189,8 +189,9 @@ void Controller::refreshDevices()
         QString kind = "Input";
         if (s.props["device.bus"] == "bluetooth" || s.props["device.api"] == "bluez5") kind = "Bluetooth";
         else if (s.props["device.bus"] == "usb") kind = "USB";
-        const QString label = displayLabel(s.description.isEmpty() ? s.name : s.description, s.name);
-        l << QVariantMap{{"key", s.name}, {"source", s.name},
+        QString label = displayLabel(s.description.isEmpty() ? s.name : s.description, s.name);
+        if (!s.portDescription.isEmpty()) label = s.portDescription + " — " + label;
+        l << QVariantMap{{"key", s.port.isEmpty() ? s.name : s.name + "#" + s.port}, {"source", s.name},
                          {"label", label}, {"kind", kind}};
     }
     if (l != devices_) {
@@ -232,7 +233,9 @@ void Controller::setDevice(const QVariantMap &dev)
     resetHistory();
     emit valuesChanged();
     emit stateChanged();
-    if (live_ && enabled_ && other) startFx(); // poll() retries if it fails
+    if (!live_ || !enabled_) return;
+    if (other) startFx(); // poll() retries if it fails
+    else debounce_.start(); // same input, other port (jack): only the sound changes
 }
 
 QVariantMap Controller::findDevice(const QString &name) const
@@ -257,7 +260,10 @@ void Controller::saveState() const
 void Controller::loadState()
 {
     QSettings s;
-    s.beginGroup(groupOf(device_));
+    QString group = groupOf(device_);
+    // Up to 0.2.0 the built-in microphone and the jack shared one group: start from that.
+    if (!s.contains(group + "/fx")) group = groupOf({{"key", device_["source"]}});
+    s.beginGroup(group);
     preset_ = s.value("preset", "Natural").toString();
     modified_ = s.value("modified").toBool();
     cur_ = fxFromMap(s.value("fx").toMap());
@@ -685,7 +691,7 @@ QString Controller::devicesText() const
     QStringList l{QStringLiteral("SOURCE\tKIND\tSELECTED")};
     for (const auto &d : devices_) {
         const QVariantMap m = d.toMap();
-        l << QStringLiteral("%1\t%2\t%3").arg(m["key"].toString(), m["kind"].toString(),
+        l << QStringLiteral("%1\t%2\t%3").arg(m["source"].toString(), m["kind"].toString(),
                                             m["key"] == device_.value("key") ? "*" : QString());
     }
     return l.join('\n');

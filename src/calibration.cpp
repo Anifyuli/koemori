@@ -12,7 +12,7 @@ Calibration::Calibration(Controller *ctl, Spectrum *input, QObject *parent) : QO
     connect(input, &Spectrum::block, this, &Calibration::add);
     connect(input, &Spectrum::activeChanged, this, [this, input] { if (!input->active()) cancel(); });
     connect(ctl, &Controller::stateChanged, this, [this] { // another microphone: start over
-        if (!step_.isEmpty() && ctl_->deviceSource() != source_) finish("input");
+        if (!step_.isEmpty() && ctl_->deviceKey() != source_) finish("input");
     });
     stalled_.setSingleShot(true);
     stalled_.setInterval(3000);
@@ -28,7 +28,7 @@ void Calibration::start()
 {
     room_.clear();
     voice_.clear();
-    source_ = ctl_->deviceSource();
+    source_ = ctl_->deviceKey();
     step_ = "room";
     stalled_.start();
     emit changed();

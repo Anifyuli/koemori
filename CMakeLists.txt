@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(koemori-purevoice VERSION 0.2.0 LANGUAGES CXX C)
+project(koemori-purevoice VERSION 0.2.1 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -65,7 +65,9 @@ add_executable(dsp_test tests/dsp_tests.cpp src/micfx.cpp)
 target_link_libraries(dsp_test PRIVATE koemori-rnnoise m)
 target_compile_options(dsp_test PRIVATE -UNDEBUG) # the test is asserts: keep them in Release builds too
 add_test(NAME dsp_test COMMAND dsp_test)
-add_test(NAME integration COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration.sh $<TARGET_FILE:koemori>)
+add_library(jack MODULE tests/jack.cpp)
+target_link_libraries(jack PRIVATE PkgConfig::PULSE ${CMAKE_DL_LIBS})
+add_test(NAME integration COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration.sh $<TARGET_FILE:koemori> $<TARGET_FILE:jack>)
 set_tests_properties(integration PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 find_program(APPSTREAMCLI appstreamcli)
 if(APPSTREAMCLI)

@@ -146,6 +146,10 @@ QList<SourceInfo> Pulse::sources()
             s.description = QString::fromUtf8(i->description);
             s.volume = pa_cvolume_max(&i->volume) * 100.0 / PA_VOLUME_NORM; // max: not the balance
             s.props = toHash(i->proplist);
+            if (i->n_ports > 1 && i->active_port) {
+                s.port = i->active_port->name;
+                s.portDescription = QString::fromUtf8(i->active_port->description);
+            }
             r->value << s;
         }, &r));
     // Monitor sources ("<sink>.monitor") are outputs in disguise: never pickable.

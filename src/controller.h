@@ -44,6 +44,7 @@ public:
     const Fx &current() const { return cur_; }
     QString source() const;
     void setSource(const QString &name);
+    QString deviceKey() const { return device_.value("key").toString(); }
     QString deviceSource() const { return device_.value("source").toString(); }
     QString deviceLabel() const { return device_.value("label").toString(); }
     QString deviceKind() const { return device_.value("kind").toString(); }

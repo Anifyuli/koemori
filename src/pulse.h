@@ -9,6 +9,7 @@
 // millisecond); use from the GUI thread. Without a server they return nothing.
 struct SourceInfo { // an input device (microphone, line-in, ...)
     QString name, description;
+    QString port, portDescription; // the active one, when there is a choice (built-in or jack)
     int index = 0;
     double volume = 100; // percent
     QHash<QString, QString> props;
