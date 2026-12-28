@@ -19,7 +19,7 @@ jobs:
       - name: Build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++-12 gcc-12 pkg-config libpulse-dev libpipewire-0.3-dev libgl-dev libxkbcommon-dev libxkbcommon-x11-0 \
+          sudo apt-get install -y g++-12 gcc-12 pkg-config zsync libpulse-dev libpipewire-0.3-dev libgl-dev libxkbcommon-dev libxkbcommon-x11-0 \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
             libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
 
@@ -44,6 +44,8 @@ jobs:
           QML_SOURCES_PATHS: ${{ github.workspace }}
           EXTRA_QT_MODULES: "waylandclient"
           EXTRA_PLATFORM_PLUGINS: "libqwayland-generic.so"
+          # Lets AppImageUpdate and similar tools fetch the next release, only the changed parts.
+          LDAI_UPDATE_INFORMATION: "gh-releases-zsync|Anifyuli|koemori|latest|Koemori_Purevoice-*-x86_64.AppImage.zsync"
         run: |
           base=https://github.com/linuxdeploy
           wget -q $base/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
@@ -73,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: koemori-appimage
-          path: "Koemori_Purevoice-*.AppImage"
+          path: "Koemori_Purevoice-*.AppImage*"
 
       - if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
@@ -83,7 +85,7 @@ jobs:
             ![Koemori Purevoice](https://raw.githubusercontent.com/Anifyuli/koemori/master/data/koemori.png)
 
             Voice effects for the microphone — noise reduction, noise gate, de-esser, compressor, limiter, AGC and gain.
-          files: "Koemori_Purevoice-*.AppImage"
+          files: "Koemori_Purevoice-*.AppImage*"
 
   flatpak:
     # Experimental: a failure here doesn't hold back the release.

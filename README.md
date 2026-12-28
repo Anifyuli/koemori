@@ -115,6 +115,8 @@ chmod +x Koemori_Purevoice-*-x86_64.AppImage
 ./Koemori_Purevoice-*-x86_64.AppImage
 ```
 
+To update, use a tool such as [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate): it downloads only what changed.
+
 ### Flatpak (experimental)
 
 Once the app is listed on [FlatPark](https://flatpark.org):

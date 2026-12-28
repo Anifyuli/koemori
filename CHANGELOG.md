@@ -20,6 +20,8 @@
 - A muted microphone stays muted when a preset is loaded or a change undone.
 - Backups contain the settings, and restoring one no longer crashes.
 - Undo covers the knobs too. The meters follow the input, and the output meter works.
+- Follows the desktop's light or dark setting unless you choose a theme.
+- The AppImage carries update information, for AppImageUpdate and similar tools.
 - `--headless` really starts without a window, and the microphone is only listened to
   for the meters while the window is visible.
 

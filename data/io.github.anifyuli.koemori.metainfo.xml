@@ -7,7 +7,6 @@
   <summary xml:lang="ja">マイクのための音声エフェクト</summary>
   <summary xml:lang="zh-CN">麦克风人声音效</summary>
   <summary xml:lang="zh-TW">麥克風人聲音效</summary>
-  <icon type="stock">koemori</icon>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.anifyuli">

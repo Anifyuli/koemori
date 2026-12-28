@@ -94,7 +94,7 @@ static QByteArray programId(bool settled)
 Shell::Shell(Controller *eq, QObject *parent) : QObject(parent), eq_(eq), startedFrom_(programId(false))
 {
     qApp->installEventFilter(this);
-    icon_.setIcon(trayIcon(desktopDark()));
+    icon_.setIcon(trayIcon(darkPanel()));
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &Shell::schemeChanged);
     // Outside KDE, the AppImage's Qt doesn't know the scheme: ask the desktop itself.
     static const QString portal = "org.freedesktop.portal.Desktop", path = "/org/freedesktop/portal/desktop",
@@ -145,12 +145,18 @@ bool Shell::desktopDark() const
 {
     const Qt::ColorScheme s = QGuiApplication::styleHints()->colorScheme();
     if (s != Qt::ColorScheme::Unknown) return s == Qt::ColorScheme::Dark;
-    return portalScheme_ == 1 || portalScheme_ == -1; // GNOME's light style is "no preference"
+    return portalScheme_ == 1; // light when nobody knows; GNOME's light style is "no preference"
+}
+
+// Panels are mostly dark, also where the desktop says nothing.
+bool Shell::darkPanel() const
+{
+    return desktopDark() || (portalScheme_ == -1 && QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Unknown);
 }
 
 void Shell::schemeChanged()
 {
-    icon_.setIcon(trayIcon(desktopDark()));
+    icon_.setIcon(trayIcon(darkPanel()));
     emit changed();
 }
 

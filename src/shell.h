@@ -81,6 +81,7 @@ private:
 
     Controller *eq_;
     const QByteArray startedFrom_; // identifies the program file, see updated()
+    bool darkPanel() const;
     int portalScheme_ = -1; // what the portal says: 0 no preference, 1 dark, 2 light; -1 nothing
     QSystemTrayIcon icon_;
     QMenu menu_;
