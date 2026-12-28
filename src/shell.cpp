@@ -184,8 +184,8 @@ void Shell::sync()
     bypass_->setIcon(eq_->enabled() ? on : off);
     bypass_->setText(eq_->enabled() ? tr("Bypass") : tr("Bypass: on"));
     bypass_->setToolTip(eq_->enabled() ? tr("Bypass effects (send raw mic)") : tr("Turn effects back on"));
-    static const QIcon mOn = themed({"mic", "audio-input-microphone"}, "speaker_fill");
-    static const QIcon mOff = themed({"mic-off", "microphone-disabled"}, "speaker");
+    static const QIcon mOn = themed({"mic", "audio-input-microphone"}, "mic");
+    static const QIcon mOff = themed({"mic-off", "microphone-disabled"}, "mic_off");
     mute_->setIcon(eq_->muted() ? mOff : mOn);
     mute_->setText(eq_->muted() ? tr("Mute: on") : tr("Mute: off"));
     mute_->setToolTip(eq_->muted() ? tr("Click to unmute") : tr("Click to mute"));
@@ -251,13 +251,6 @@ bool Shell::advanced() const { return QSettings().value("advanced", false).toBoo
 void Shell::setAdvanced(bool on)
 {
     QSettings().setValue("advanced", on);
-    emit changed();
-}
-
-bool Shell::showKoemoriDevices() const { return QSettings().value("showKoemoriDevices", false).toBool(); }
-void Shell::setShowKoemoriDevices(bool on)
-{
-    QSettings().setValue("showKoemoriDevices", on);
     emit changed();
 }
 

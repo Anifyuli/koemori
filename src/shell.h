@@ -16,7 +16,6 @@ class Shell : public QObject {
     Q_PROPERTY(bool trayAvailable READ trayAvailable CONSTANT)
     Q_PROPERTY(bool visualizer READ visualizer WRITE setVisualizer NOTIFY changed)
     Q_PROPERTY(bool advanced READ advanced WRITE setAdvanced NOTIFY changed)
-    Q_PROPERTY(bool showKoemoriDevices READ showKoemoriDevices WRITE setShowKoemoriDevices NOTIFY changed)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed) // "system" or see languages()
     Q_PROPERTY(bool systemFont READ systemFont WRITE setSystemFont NOTIFY changed)
     Q_PROPERTY(QString systemFontFamily READ systemFontFamily NOTIFY changed)
@@ -45,8 +44,6 @@ public:
     void setVisualizer(bool on);
     bool advanced() const;
     void setAdvanced(bool on);
-    bool showKoemoriDevices() const;
-    void setShowKoemoriDevices(bool on);
     static QStringList languages() { return {"system", "en", "id", "ja", "zh_CN", "zh_HK", "zh_TW"}; }
     static QString language();
     void setLanguage(const QString &code); // restarts Koemori

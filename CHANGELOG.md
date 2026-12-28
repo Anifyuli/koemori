@@ -1,10 +1,33 @@
 # Changelog
 
-## 0.1.0 — 2026-10-25
+## 0.2.0 — 2026-12-28
 
-- First release: voice effects for the microphone — gain, AGC, spectral noise
+- Settings are kept: every change is saved at once, for the input in use. Before, they
+  were lost on quitting, and `koemori set` did nothing without a running instance.
+- New Voice page: the microphone comes first, with its level before and after the
+  effects, advice, mute and the voice test.
+- Calibration on the Voice page: a few seconds of silence, a few of speech, and the
+  effects fit your microphone, room and voice.
+- Warns when the microphone itself is too loud and distorts, which no effect can repair,
+  and turns it down with one click.
+- Noise reduction no longer sounds hollow: the untouched and the cleaned voice were
+  mixed 10 to 20 ms apart.
+- The noise gate opens at once instead of swallowing the start of words, the limiter no
+  longer ducks what the compressor already tamed, and auto gain holds still in pauses.
+- PulseAudio engine (and Flatpak): recording apps no longer jump between the real and
+  the virtual microphone, and there is less delay.
+- Changing the input doesn't interrupt recording apps.
+- A muted microphone stays muted when a preset is loaded or a change undone.
+- Backups contain the settings, and restoring one no longer crashes.
+- Undo covers the knobs too. The meters follow the input, and the output meter works.
+- `--headless` really starts without a window, and the microphone is only listened to
+  for the meters while the window is visible.
+
+## 0.1.0 — 2026-12-28
+
+- First release: voice effects for the microphone — gain, AGC, noise
   reduction, noise gate, de-esser, compressor and limiter (no EQ).
 - Virtual source `Koemori Purevoice` on PipeWire (filter-chain + routing module)
   with a PulseAudio fallback.
 - Presets per input source, recording-app list with per-app bypass, level meter,
-  tray icon, autostart, systemd user service, CLI and D-Bus control.
+  tray icon, autostart and CLI.

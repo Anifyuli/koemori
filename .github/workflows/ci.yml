@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          dnf -y install cmake gcc-c++ pulseaudio-libs-devel pipewire-devel qt6-qtdeclarative-devel qt6-qttools-devel \
+            qt6-qtsvg appstream pipewire wireplumber pipewire-pulseaudio pulseaudio-utils python3 which
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror"
+          cmake --build build -j"$(nproc)"
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -j3

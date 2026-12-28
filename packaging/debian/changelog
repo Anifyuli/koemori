@@ -1,3 +1,10 @@
+koemori (0.2.0-1) unstable; urgency=medium
+
+  * New Voice page with calibration and a warning when the microphone
+    distorts; settings are kept, cleaner noise reduction, steadier routing.
+
+ -- Anifyuli <anifyuli@users.noreply.github.com>  Mon, 28 Dec 2026 23:00:00 +0700
+
 koemori (0.1.0-1) unstable; urgency=medium
 
   * First release: voice effects for the microphone — spectral noise

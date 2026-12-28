@@ -1,47 +1,52 @@
 #pragma once
-#include <QLoggingCategory>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QString>
 #include <QVariantList>
+#include <array>
 #include <atomic>
+#include <mutex>
+#include <string>
 #include <thread>
 
-// Live input level for the QML meter, tapped before the FX when they are off.
-// Creates its own audio stream to `target` (source name; "" = default source).
-// Its level is kept even when the virtual source exists, for the in-app meter.
+// Live level and spectrum of one source, for the QML meters: one instance listens to the
+// real input, another to the virtual microphone. Records only while active, so the
+// microphone is let go when the window is hidden.
 class Spectrum : public QObject {
     Q_OBJECT
+    Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     Q_PROPERTY(QVariantList bars READ bars NOTIFY barsChanged)
-    Q_PROPERTY(double peak READ peak NOTIFY peakChanged)
-    Q_PROPERTY(bool active READ active WRITE setActive NOTIFY stateChanged)
+    // Reached full scale in the last seconds: distorted for good, held so there is time to act.
+    Q_PROPERTY(bool clipped READ clipped NOTIFY barsChanged)
+    Q_PROPERTY(double peak READ peak NOTIFY barsChanged) // linear, 0..1; falls back slowly
 
 public:
+    static constexpr double kBlocksPerSecond = 48000 / 1024.0;
     explicit Spectrum(QObject *parent = nullptr);
     ~Spectrum() override;
 
-    // target "" follows the default source.
-    void setTarget(const QString &source);
-    void restart(const QString &source); // retap a new source right away
-    void setActive(bool on) { paused_ = !on; } // QML: capture only while it can be seen
-    // Monotonic per-process sequence; QML ignores repeats.
-    quint64 sequence() const { return seq_; }
-    bool active() const { return connected_; }
+    bool active() const { return active_; }
+    void setActive(bool on);
+    void setSource(const QString &source); // "" = nothing to listen to
     QVariantList bars() const { return bars_; }
     double peak() const { return peak_; }
+    bool clipped() const { return clip_.isValid() && clip_.elapsed() < 8000; }
 
 signals:
+    void activeChanged();
     void barsChanged();
-    void peakChanged();
-    void stateChanged();
+    void block(double peak); // of each block as it is, linear
 
 private:
-    void workerMain();
-    void finish(bool ok);
+    static constexpr int kBars = 24;
+    void capture();
+    void show(const std::array<double, kBars> &levels, double peak);
 
-    std::atomic<bool> running_{false}, connected_{false}, paused_{false};
-    std::atomic<QString *> pending_{nullptr}; // a new target while running
-    std::thread worker_;
+    std::atomic<bool> quit_{false}, active_{false}, reconnect_{false};
+    std::mutex m_;
+    std::string source_;
     QVariantList bars_;
     double peak_ = 0;
-    quint64 seq_ = 0;
+    QElapsedTimer clip_; // since the last clipped block
+    std::thread worker_; // last: starts when the rest is ready
 };

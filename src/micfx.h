@@ -1,7 +1,5 @@
 #pragma once
-#include <cmath>
-#include <deque>
-#include <vector>
+#include <array>
 
 struct DenoiseState;
 
@@ -33,67 +31,51 @@ struct Fx {
 };
 
 // Voice-effects chain for one stereo stream, interleaved float:
-//   gain -> AGC -> spectral noise reduction -> gate -> de-esser -> compressor -> limiter
-// The noise reducer works on ~43 ms frames (FFT overlap-add), so the whole
-// chain has that much latency when it is on; everything else is sample-exact.
-// One instance per stream; process() allocates nothing after setRate().
+//   gain -> AGC -> noise reduction (RNNoise) -> gate -> de-esser -> compressor -> limiter
+// The noise reducer works on 10 ms frames and adds 20 ms (latencyFrames()) when it is
+// on; everything else is sample-exact. Runs in the audio thread: only the constructor
+// allocates.
 class MicFx {
 public:
+    static constexpr int kFrame = 480; // RNNoise's frame: 10 ms at 48 kHz
+
+    // RNNoise is trained at 48 kHz: both backends ask the sound server for that rate.
     explicit MicFx(double rate = 48000);
     ~MicFx();
-    void setRate(double rate);
-    void reset() { setRate(rate_); } // clear all filter state, keep settings
+    MicFx(const MicFx &) = delete;
+    MicFx &operator=(const MicFx &) = delete;
+    void reset(); // clear all filter state, keep settings
     void set(const Fx &f);
     const Fx &fx() const { return fx_; }
     // What the noise reducer adds when on, in samples (0 when off).
-    double latencyFrames() const { return fx_.noiseReduction ? double(nrN_) : 0; }
+    int latencyFrames() const { return fx_.noiseReduction ? 2 * kFrame : 0; }
     // n frames, interleaved L/R, processed in place.
     void process(float *data, long frames);
-    // Peak of the last processed block (0..1, linear), for output metering.
-    float outputPeak() const { return outputPeak_; }
 
 private:
     struct Channel {
-        std::deque<float> fifo;   // gained input waiting for spectral frames
-        std::vector<float> ring;  // overlap-add accumulator, n_ slots
-        std::vector<float> noise; // per-bin noise magnitude estimate
-        std::vector<float> gain;  // per-bin smoothed gain
-        long framesDone = 0;
-        bool primed = false;
+        DenoiseState *rn = nullptr;
+        std::array<float, kFrame> in{};  // the frame being filled
+        std::array<float, kFrame> dry{}; // the frame before it: RNNoise's output is one frame late
+        std::array<float, kFrame> out{}; // the finished frame being played
     };
     // De-esser high-pass state, per channel (RBJ biquad).
     struct Hp { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0; };
 
-    void specFrame(Channel &c, float *buf); // in place: windowed frame -> filtered frame
-    void rnFrame(Channel &c, float *in, float *outBuf);
-    double hpRun(Hp &h, double x) const;
-    void setHpRate();
-    void setupNr();
-    void freeRn();
+    void denoise(Channel &c);
+    void clearNr();
 
     Fx fx_;
-    double rate_ = 48000;
-    int n_ = 2048, hop_ = 512;   // spectral NR (fallback)
-    int nrN_ = 480;               // active NR frame size (RNNoise=480, spectral=n_)
-    std::vector<double> win_;    // periodic Hann, analysis and synthesis
-    std::vector<double> tap_;    // overlap-add normalisation per hop phase
+    double rate_;
     Channel ch_[2];
-    std::deque<float> out_[2];   // post-NR stream the dynamics stage reads
-    std::vector<float> frameBuf_;// n_ scratch for specFrame
-    std::vector<float> rnIn_;    // rnnoise frame scratch
-    std::vector<float> rnOut_;   // rnnoise frame scratch
-    std::vector<float> x1_;      // gained scratch, frames*2
+    int pos_ = 0; // in the noise reducer's frame, both channels
     Hp hp_[2];
-    bool hpRate_ = false;
-    DenoiseState *rn_[2] = {nullptr, nullptr};
-    bool useRnnoise_ = false;
 
     // Dynamics state (runs on the post-NR stream).
-    double env_ = 0, envDb_ = -120;          // shared voice envelope
-    double agcEnv_ = 0, agcGainDb_ = 0;
+    double env_ = 0;                         // shared voice envelope
+    double inEnv_ = 0, agcEnv_ = 0, agcGainDb_ = 0;
     double gateGainDb_ = 0, compGainDb_ = 0;
     double essEnv_ = 0, essGainDb_ = 0;
     double limEnv_ = 0, limGainDb_ = 0;
     double curGainDb_ = 0;                   // smoothed input trim
-    float outputPeak_ = 0;                   // peak of the last processed block
 };

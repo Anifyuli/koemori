@@ -3,6 +3,14 @@
 #include <QAbstractListModel>
 #include <QLoggingCategory>
 #include <QObject>
+#include <QQuickImageProvider>
+
+// image://appicon/<name>: through QIcon, so app icons follow the system icon theme.
+class AppIconProvider : public QQuickImageProvider {
+public:
+    AppIconProvider() : QQuickImageProvider(Pixmap) {}
+    QPixmap requestPixmap(const QString &id, QSize *size, const QSize &requested) override;
+};
 
 // Which apps record from the mic, for the Apps page. Same shape as Suzune's Streams.
 class Apps : public QAbstractListModel {
@@ -28,10 +36,9 @@ signals:
     void excludedChanged(const QStringList &apps);
 
 public:
-    struct App { int index; QHash<QString, QString> props; QString key; double volume = 100; bool muted = false; };
+    struct App { quint32 index; QHash<QString, QString> props; QString key; double volume = 100; bool muted = false; };
 
 private:
-    QVariantMap icon(const QString &command, const QString &appName) const;
     const App *find(const QString &id) const;
 
     QList<App> apps_;

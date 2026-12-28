@@ -48,7 +48,7 @@ struct Node {
     LADSPA_Data *port[Count] = {};
     MicFx fx;
     std::vector<float> buf; // interleaved scratch
-    explicit Node(double rate) : fx(rate) {}
+    explicit Node(double rate) : fx(rate) { buf.reserve(2 * 8192); } // PipeWire's largest block: no allocation in run()
 };
 
 const LADSPA_PortDescriptor kPorts[] = {

@@ -12,7 +12,7 @@ ApplicationWindow {
     height: Math.min(sp(740), Screen.desktopAvailableHeight || 740)
     minimumWidth: Math.min(sp(980), Screen.desktopAvailableWidth || 980)
     minimumHeight: 580
-    visible: true
+    visible: false // main.cpp shows it, unless started with --headless
     title: "Koemori Purevoice"
     font.family: shell.systemFont ? shell.systemFontFamily : "Roboto"
     font.pixelSize: sp(14)
@@ -136,7 +136,10 @@ ApplicationWindow {
         snack.open()
         snackTimer.restart()
     }
-    function setTip(button, text) { // a dialog's standard button
+    function kindName(k) { return k === "Input" ? qsTr("Input") : k } // the others are names
+    // A dialog's standard button. Qt has no Indonesian of its own.
+    function setTip(button, label, text) {
+        button.text = label
         button.ToolTip.text = text
         button.ToolTip.delay = win.tipDelay
         button.ToolTip.visible = Qt.binding(() => button.hovered)
@@ -145,7 +148,7 @@ ApplicationWindow {
     function toDbfs(linear) { return 20 * Math.log10(Math.max(linear, 1e-6)) }
     function num(t) { return parseFloat(String(t).replace(",", ".").replace(/[^0-9.\-]/g, "")) }
     function kindIcon(k) {
-        return { Bluetooth: "bluetooth", Headphones: "headphones", Headset: "headphones", USB: "usb", HDMI: "tv", Laptop: "laptop" }[k] ?? "speaker"
+        return { Bluetooth: "bluetooth", Headphones: "headphones", Headset: "headphones", USB: "usb", HDMI: "tv", Laptop: "laptop" }[k] ?? "mic"
     }
     function fxBadges(m) {
         if (!m) return []
@@ -167,6 +170,7 @@ ApplicationWindow {
         property: "active"
         value: (win.visualizing || pages.currentIndex === 0) && win.visible && win.visibility !== Window.Minimized
     }
+    Binding { target: output; property: "active"; value: pages.currentIndex === 0 && spectrum.active }
 
     Shortcut { sequences: [StandardKey.Undo]; onActivated: fx.undo() }
     Shortcut { sequences: [StandardKey.Redo, "Ctrl+Shift+Z"]; onActivated: fx.redo() }
@@ -188,12 +192,13 @@ ApplicationWindow {
     QtObject {
         id: quill
         readonly property var lines: [
+            // Victorian-flavoured, to the one who speaks (no full stops: taglines, not sentences)
             qsTr("Thy voice, most finely wrought"),
-            qsTr("For ears that catch each whispered word"),
-            qsTr("To every microphone, a most agreeable tone"),
-            qsTr("Each syllable attended with the utmost care"),
-            qsTr("Hiss most subdued, silence most profound, I daresay"),
-            qsTr("Come, lend thine ear to a gentler voice"),
+            qsTr("That every whispered word be plainly heard"),
+            qsTr("To each listener, a most agreeable voice"),
+            qsTr("Each syllable attended to with the utmost care"),
+            qsTr("Hiss most subdued, diction most distinct, I daresay"),
+            qsTr("Pray, speak freely, and be most clearly heard"),
             qsTr("A most harmonious contrivance, upon my word")
         ]
         property int index: 0
@@ -306,7 +311,7 @@ ApplicationWindow {
             spacing: 6
 
             // Material Symbols: outlined at rest, filled when active (M3 navigation).
-            NavItem { text: qsTr("Voice"); tip: qsTr("Levels, voice test and microphone effects"); index: 0; iconName: "tune"; iconActive: "tune_fill" }
+            NavItem { text: qsTr("Voice"); tip: qsTr("Levels, voice test and microphone effects"); index: 0; iconName: "mic"; iconActive: "mic" }
             NavItem { text: qsTr("Presets"); tip: qsTr("Pick, save, import and export presets"); index: 1; iconName: "star"; iconActive: "star_fill" }
             NavItem { text: qsTr("Apps"); tip: qsTr("Volume, mute and bypass for each recording app"); index: 2; iconName: "speaker"; iconActive: "speaker_fill" }
             NavItem { text: qsTr("Settings"); tip: qsTr("Microphone, startup and appearance"); index: 3; iconName: "settings"; iconActive: "settings_fill" }
@@ -349,7 +354,7 @@ ApplicationWindow {
                             maximumLineCount: 3
                         }
                         Label {
-                            text: fx.deviceKind + (fx.source ? qsTr(" · pinned") : qsTr(" · automatic"))
+                            text: win.kindName(fx.deviceKind) + (fx.source ? qsTr(" · pinned") : qsTr(" · automatic"))
                             color: win.m3.surfaceVariantInk
                             font.pixelSize: win.sp(12)
                         }
@@ -927,7 +932,7 @@ ApplicationWindow {
             font.weight: Font.Medium
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.armed = dial }
         }
-        Switch {
+        Toggle {
             visible: knob.showToggle
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: -4
@@ -1039,57 +1044,252 @@ ApplicationWindow {
         onThemeKeyChanged: requestPaint()
     }
 
-    // Vertical peak level meter (dBFS), matching Suzune's LevelMeter.
-    component LevelMeter: ColumnLayout {
-        id: meter
-        property string label: qsTr("Level")
-        property real level: 0 // linear peak 0..1
-        property string tip: qsTr("Peak level in dBFS. Red means it clipped.")
-        readonly property real dbfs: win.toDbfs(level)
-        readonly property bool clipped: dbfs >= -0.2
-        readonly property real lo: -48
-        readonly property real fill: Math.max(0, Math.min(1, (dbfs - lo) / -lo))
-        spacing: 6
+    // Material's own "off" colour is a fixed lavender: use the palette's.
+    component Toggle: Switch {
+        id: toggle
+        Binding { target: toggle.indicator; property: "color"; value: win.m3.surfaceContainerHighest; when: !toggle.checked && toggle.enabled }
+    }
+
+    // Horizontal peak meter, -60 to 0 dBFS; `goal` marks where a voice should peak.
+    component LevelBar: RowLayout {
+        id: bar
+        property string label
+        property real level: 0 // linear peak, 0..1
+        property bool clipped: false
+        property bool goal: false
+        property string tip
+        readonly property real db: win.toDbfs(level)
+        function at(v) { return Math.max(0, Math.min(1, 1 + v / 60)) }
+        spacing: 12
+        Accessible.role: Accessible.StaticText
+        Accessible.name: label + " " + value.text
+        Label {
+            text: bar.label
+            Layout.preferredWidth: win.sp(88)
+            elide: Text.ElideRight
+            color: win.m3.surfaceVariantInk
+            font.pixelSize: win.sp(13)
+        }
         Rectangle {
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: 12
-            implicitHeight: 72
-            radius: 6
-            color: win.alpha(win.m3.surfaceInk, 0.08)
+            Layout.fillWidth: true
+            implicitHeight: win.sp(12)
+            radius: height / 2
+            color: win.m3.surfaceContainerHighest
             Rectangle {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: parent.height * meter.fill
-                radius: 6
-                color: meter.clipped ? win.m3.error : meter.dbfs > -6 ? Qt.lighter(win.m3.primary, 1.15) : win.m3.primary
-                Behavior on height { NumberAnimation { duration: 50 } }
+                visible: bar.goal
+                x: parent.width * bar.at(-24)
+                width: parent.width * (bar.at(-6) - bar.at(-24))
+                height: parent.height
+                color: win.alpha(win.m3.primary, 0.22)
+            }
+            Rectangle {
+                width: bar.level > 0.001 ? Math.max(height, parent.width * bar.at(bar.db)) : 0
+                height: parent.height
+                radius: height / 2
+                color: bar.clipped ? win.m3.error : win.m3.primary
+                Behavior on width { NumberAnimation { duration: 50 } }
             }
         }
         Label {
-            // Fixed width so neighbouring controls never shift while the level moves.
-            Layout.preferredWidth: Math.ceil(Math.max(...[qsTr("Clip"), qsTr("%1 dB").arg(-48), meter.label].map(t => meterText.advanceWidth(t)))) + 2
-            horizontalAlignment: Text.AlignHCenter
-            FontMetrics { id: meterText; font.family: win.font.family; font.pixelSize: win.sp(12); font.weight: Font.Medium }
-            Layout.alignment: Qt.AlignHCenter
-            text: meter.clipped ? qsTr("Clip") : meter.dbfs > -60 ? qsTr("%1 dB").arg(meter.dbfs.toFixed(0)) : meter.label
-            color: meter.clipped ? win.m3.error : win.m3.surfaceVariantInk
+            id: value
+            Layout.preferredWidth: win.sp(48) // fixed: nothing shifts while the level moves
+            horizontalAlignment: Text.AlignRight
+            text: bar.clipped ? qsTr("Clip") : bar.db > -60 ? qsTr("%1 dB").arg(bar.db.toFixed(0)) : "—"
+            color: bar.clipped ? win.m3.error : win.m3.surfaceVariantInk
             font.pixelSize: win.sp(12)
             font.weight: Font.Medium
         }
-        HoverHandler { id: meterHover }
-        ToolTip.visible: meterHover.hovered
+        HoverHandler { id: barHover }
+        ToolTip.visible: barHover.hovered && bar.tip !== ""
         ToolTip.delay: win.tipDelay
-        ToolTip.text: meter.clipped ? qsTr("Hit 0 dBFS and may clip: lower Gain or turn on Limiter.") : meter.tip
+        ToolTip.text: bar.tip
+    }
+
+    // The microphone itself: mute, level in and out, what to do about it, and a test take.
+    component MicCard: Card {
+        id: mic
+        property real loudest: 0 // of the last few seconds
+        readonly property real loudestDb: win.toDbfs(loudest)
+        Timer {
+            interval: 250; repeat: true; running: spectrum.active
+            onTriggered: mic.loudest = Math.max(spectrum.peak, mic.loudest * 0.93)
+        }
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 14
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 20
+                RoundButton {
+                    id: muteButton
+                    readonly property color ink: fx.muted ? win.m3.errorInk : win.m3.primaryContainerInk
+                    readonly property string tip: fx.muted ? qsTr("Unmute microphone (Ctrl+M)") : qsTr("Silence microphone output (Ctrl+M)")
+                    implicitWidth: win.sp(72); implicitHeight: win.sp(72)
+                    icon.source: fx.muted ? "data/icons/mic_off.svg" : "data/icons/mic.svg"
+                    icon.width: win.sp(32); icon.height: win.sp(32)
+                    icon.color: ink
+                    onClicked: fx.muted = !fx.muted
+                    Accessible.name: tip
+                    ToolTip.visible: hovered || visualFocus
+                    ToolTip.delay: win.tipDelay
+                    ToolTip.text: tip
+                    background: Rectangle {
+                        radius: width / 2
+                        color: fx.muted ? win.m3.error : win.m3.primaryContainer
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: muteButton.ink
+                            opacity: muteButton.down ? 0.16 : muteButton.hovered ? 0.08 : 0
+                        }
+                        FocusRing { control: muteButton }
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    LevelBar {
+                        Layout.fillWidth: true
+                        label: qsTr("Microphone")
+                        level: spectrum.peak
+                        clipped: spectrum.clipped
+                        goal: true
+                        tip: qsTr("What the microphone picks up. Loud words should land in the marked zone.")
+                    }
+                    LevelBar {
+                        Layout.fillWidth: true
+                        label: qsTr("To apps")
+                        level: (fx.enabled ? output : spectrum).peak
+                        tip: qsTr("What recording apps get, after the effects.")
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: win.sp(13)
+                    color: spectrum.clipped || fx.muted ? win.m3.error : win.m3.surfaceVariantInk
+                    text: !fx.deviceLabel ? qsTr("No microphone found: plug one in.")
+                        : spectrum.clipped ? qsTr("Too loud: the microphone distorts before any effect can help. Turn its volume down.")
+                        : fx.muted ? qsTr("Muted: apps hear silence.")
+                        : mic.loudestDb < -55 ? qsTr("Say something to check your level.")
+                        : mic.loudestDb < -32 ? qsTr("A bit quiet: come closer, or raise the microphone's volume.")
+                        : mic.loudestDb > -4 ? qsTr("Nearly too loud: turn the microphone down a little.")
+                        : qsTr("Good level.")
+                }
+                ActionButton {
+                    visible: spectrum.clipped
+                    kind: "danger"
+                    text: qsTr("Lower mic volume")
+                    tip: qsTr("Turn the microphone itself down by 12 dB")
+                    onClicked: if (!fx.lowerInputVolume()) win.toast(qsTr("Could not change the microphone's volume"))
+                }
+            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: win.m3.outlineVariant }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Label { text: qsTr("Calibration"); font.pixelSize: win.sp(14); font.weight: Font.Medium }
+                    Label {
+                        text: calibration.step === "room" ? qsTr("Stay silent: listening to the room…")
+                            : calibration.step === "voice" ? qsTr("Now speak as you normally do…")
+                            : qsTr("Fits the effects to your voice and room, in about 10 seconds.")
+                        color: calibration.step ? win.m3.primary : win.m3.surfaceVariantInk
+                        font.pixelSize: win.sp(13)
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                    }
+                    ProgressBar {
+                        visible: calibration.step !== ""
+                        Layout.fillWidth: true
+                        value: calibration.progress
+                        Accessible.name: qsTr("Calibration")
+                    }
+                }
+                ActionButton {
+                    text: calibration.step ? qsTr("Cancel") : qsTr("Calibrate")
+                    kind: calibration.step ? "outline" : "tonal"
+                    enabled: calibration.step !== "" || (fx.deviceLabel !== "" && !take.recording && !take.playing)
+                    onClicked: calibration.step ? calibration.cancel() : calibration.start()
+                    tip: qsTr("Sets gain, noise reduction, gate, auto gain and compressor. Ctrl+Z brings the old ones back.")
+                }
+                Connections {
+                    target: calibration
+                    function onFinished(problem) {
+                        if (problem === "") {
+                            let name = qsTr("My voice")
+                            for (let i = 2; fx.presets.includes(name); ++i) name = qsTr("My voice") + " " + i
+                            nameField.text = name
+                            win.toast(qsTr("Calibrated. Save it as a preset to keep it."))
+                            saveDialog.open()
+                        } else {
+                            win.toast(problem === "clipped" ? qsTr("Too loud: lower the microphone's volume, then calibrate again.")
+                                    : problem === "voice" ? qsTr("Could not tell your voice from the room. Come closer or find a quieter spot, then try again.")
+                                    : qsTr("The microphone stopped or changed. Try again."))
+                        }
+                    }
+                }
+            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: win.m3.outlineVariant }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Label { text: qsTr("Voice test"); font.pixelSize: win.sp(14); font.weight: Font.Medium }
+                    Label {
+                        text: take.recording ? qsTr("Recording… %1 s").arg(take.seconds.toFixed(1))
+                            : take.playing ? qsTr("Playing… %1 s").arg(take.seconds.toFixed(1))
+                            : take.ready ? qsTr("Recorded %1 s").arg(take.seconds.toFixed(1))
+                            : fx.enabled ? qsTr("Records what the FX produce.") : qsTr("FX are off: records the raw input.")
+                        color: take.recording ? win.m3.error : win.m3.surfaceVariantInk
+                        font.pixelSize: win.sp(13)
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                    }
+                }
+                ActionButton {
+                    text: qsTr("Clear")
+                    kind: "outline"
+                    visible: take.ready && !take.recording && !take.playing
+                    onClicked: take.clear()
+                    tip: qsTr("Discard the recorded clip")
+                }
+                ActionButton {
+                    text: qsTr("Play")
+                    kind: "outline"
+                    enabled: take.ready && !take.recording && !take.playing
+                    onClicked: take.play()
+                    tip: qsTr("Play back the recorded clip")
+                }
+                ActionButton {
+                    text: take.recording ? qsTr("Stop") : qsTr("Record")
+                    kind: take.recording ? "danger" : "tonal"
+                    enabled: !take.playing && calibration.step === ""
+                    onClicked: take.record()
+                    tip: take.recording ? qsTr("Stop recording") : qsTr("Record a short test clip")
+                }
+            }
+        }
     }
 
     // --------------------------------------------------------------- pages
 
     component VoicePage: Page {
+        MicCard {}
+
         // Header row: matches Suzune's Equalizer action bar.
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            SectionLabel { text: qsTr("Voice effects"); Layout.fillWidth: true }
+            SectionLabel { text: qsTr("Effects"); Layout.fillWidth: true }
             IconButton {
                 icon.source: "data/icons/undo.svg"
                 icon.width: win.sp(24); icon.height: win.sp(24)
@@ -1103,12 +1303,6 @@ ApplicationWindow {
                 enabled: fx.canRedo
                 onClicked: fx.redo()
                 tip: qsTr("Redo (Ctrl+Shift+Z)")
-            }
-            ActionButton {
-                kind: fx.muted ? "danger" : "outline"
-                text: fx.muted ? qsTr("Muted") : qsTr("Mute")
-                onClicked: fx.muted = !fx.muted
-                tip: fx.muted ? qsTr("Unmute microphone (Ctrl+M)") : qsTr("Silence microphone output (Ctrl+M)")
             }
             ActionButton {
                 visible: !fx.isBuiltin(fx.preset)
@@ -1132,10 +1326,17 @@ ApplicationWindow {
             }
         }
 
-        // Voice chain header + Simple / Advanced switch (mirrors Suzune's Tone bar).
         RowLayout {
             Layout.fillWidth: true
-            SectionLabel { text: qsTr("Effects"); Layout.fillWidth: true }
+            spacing: 16
+            Label {
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                wrapMode: Text.WordWrap
+                color: win.m3.surfaceVariantInk
+                font.pixelSize: win.sp(12)
+                text: qsTr("Click a knob to select it, then drag or scroll (Ctrl = fine).")
+            }
             Segmented {
                 options: [qsTr("Simple"), qsTr("Advanced")]
                 tips: [qsTr("Essential controls in one clean panel"),
@@ -1145,17 +1346,17 @@ ApplicationWindow {
             }
         }
 
-        // Simple mode: one clean Suzune-style card of rotary knobs + level meters.
+        // Simple mode: one card of rotary knobs, in the order the voice passes them.
         Card {
             visible: !shell.advanced
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 16
 
                 GridLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    columns: 4
-                    columnSpacing: 28
+                    columns: parent.width >= win.sp(700) ? 6 : 3
+                    uniformCellWidths: true
+                    columnSpacing: 16
                     rowSpacing: 16
 
                     Knob {
@@ -1164,6 +1365,16 @@ ApplicationWindow {
                         value: fx.fx.gainDb
                         tip: qsTr("Input trim before the cleanup chain")
                         onMoved: (v) => fx.setFx("gainDb", v)
+                    }
+                    Knob {
+                        Layout.alignment: Qt.AlignTop
+                        label: qsTr("Auto gain"); unit: "dB"; from: -50; to: -6; step: 1; decimals: 0
+                        showToggle: true
+                        active: fx.fx.agc
+                        value: fx.fx.agcDb
+                        tip: qsTr("Smoothly keeps your speaking level near this target")
+                        onMoved: (v) => fx.setFx("agcDb", v)
+                        onToggled: (on) => fx.setFx("agc", on)
                     }
                     Knob {
                         Layout.alignment: Qt.AlignTop
@@ -1185,13 +1396,6 @@ ApplicationWindow {
                         onMoved: (v) => fx.setFx("gateDb", v)
                         onToggled: (on) => fx.setFx("gate", on)
                     }
-                    LevelMeter {
-                        Layout.alignment: Qt.AlignTop
-                        Layout.topMargin: win.sp(12)
-                        label: qsTr("Input")
-                        level: spectrum.peak
-                        tip: qsTr("Raw microphone peak level before effects.")
-                    }
                     Knob {
                         Layout.alignment: Qt.AlignTop
                         label: qsTr("De-esser"); unit: "dB"; from: -50; to: -10; step: 1; decimals: 0
@@ -1204,16 +1408,6 @@ ApplicationWindow {
                     }
                     Knob {
                         Layout.alignment: Qt.AlignTop
-                        label: qsTr("Auto gain"); unit: "dB"; from: -60; to: 0; step: 1; decimals: 0
-                        showToggle: true
-                        active: fx.fx.agc
-                        value: fx.fx.agcDb
-                        tip: qsTr("Smoothly keeps your speaking level near this target")
-                        onMoved: (v) => fx.setFx("agcDb", v)
-                        onToggled: (on) => fx.setFx("agc", on)
-                    }
-                    Knob {
-                        Layout.alignment: Qt.AlignTop
                         label: qsTr("Limiter"); unit: "dB"; from: -12; to: 0; step: 0.5; decimals: 1
                         showToggle: true
                         active: fx.fx.limiter
@@ -1222,22 +1416,6 @@ ApplicationWindow {
                         onMoved: (v) => fx.setFx("limiterDb", v)
                         onToggled: (on) => fx.setFx("limiter", on)
                     }
-                    LevelMeter {
-                        Layout.alignment: Qt.AlignTop
-                        Layout.topMargin: win.sp(12)
-                        label: qsTr("Output")
-                        level: fx.outputPeak
-                        tip: qsTr("Processed peak level after the effects chain.")
-                    }
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    color: win.m3.surfaceVariantInk
-                    font.pixelSize: win.sp(12)
-                    text: qsTr("Pick a preset or toggle an effect above. Click a knob to select it, then drag or scroll (Ctrl = fine). Switch to Advanced for the compressor.")
                 }
             }
         }
@@ -1259,8 +1437,6 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: qsTr("Gain & Limiter"); font.pixelSize: win.sp(15); font.weight: Font.Medium; Layout.fillWidth: true }
-                        LevelMeter { label: qsTr("In"); level: spectrum.peak; Layout.rightMargin: 6 }
-                        LevelMeter { label: qsTr("Out"); level: fx.outputPeak }
                     }
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
@@ -1320,7 +1496,7 @@ ApplicationWindow {
                         Layout.alignment: Qt.AlignHCenter
                         spacing: 28
                         Knob {
-                            label: qsTr("Auto gain"); unit: "dB"; from: -60; to: 0; step: 1; decimals: 0
+                            label: qsTr("Auto gain"); unit: "dB"; from: -50; to: -6; step: 1; decimals: 0
                             showToggle: true; active: fx.fx.agc
                             value: fx.fx.agcDb
                             onMoved: (v) => fx.setFx("agcDb", v)
@@ -1345,7 +1521,7 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: qsTr("Compressor"); font.pixelSize: win.sp(15); font.weight: Font.Medium; Layout.fillWidth: true }
-                        Switch {
+                        Toggle {
                             checked: fx.fx.comp
                             onToggled: fx.setFx("comp", checked)
                         }
@@ -1377,63 +1553,6 @@ ApplicationWindow {
                             value: fx.fx.compRel
                             onMoved: (v) => fx.setFx("compRel", v)
                         }
-                    }
-                }
-            }
-        }
-
-        // Test take: record the processed voice, then play it back.
-        SectionLabel { text: qsTr("Voice test") }
-        Card {
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: 10
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 12
-                    Label {
-                        text: take.recording ? qsTr("Recording… %1 s").arg(take.seconds.toFixed(1))
-                            : take.playing ? qsTr("Playing… %1 s").arg(take.seconds.toFixed(1))
-                            : take.ready ? qsTr("Recorded %1 s").arg(take.seconds.toFixed(1))
-                            : fx.enabled ? qsTr("Records what the FX produce.") : qsTr("FX are off: records the raw input.")
-                        color: take.recording ? win.m3.error : win.m3.surfaceVariantInk
-                        font.pixelSize: win.sp(13)
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                    }
-                    ActionButton {
-                        text: take.recording ? qsTr("Stop") : qsTr("Record")
-                        kind: take.recording ? "danger" : "tonal"
-                        enabled: !take.playing
-                        onClicked: take.record()
-                        tip: take.recording ? qsTr("Stop recording") : qsTr("Record a short test clip")
-                    }
-                    ActionButton {
-                        text: qsTr("Play")
-                        kind: "outline"
-                        enabled: take.ready && !take.recording && !take.playing
-                        onClicked: take.play()
-                        tip: qsTr("Play back the recorded clip")
-                    }
-                    ActionButton {
-                        text: qsTr("Clear")
-                        kind: "outline"
-                        enabled: take.ready && !take.recording && !take.playing
-                        onClicked: take.clear()
-                        tip: qsTr("Discard the recorded clip")
-                    }
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 6
-                    radius: 3
-                    color: win.alpha(win.m3.surfaceInk, 0.08)
-                    Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, take.level))
-                        height: parent.height
-                        radius: 3
-                        color: take.recording ? win.m3.error : win.m3.primary
-                        Behavior on width { NumberAnimation { duration: 60 } }
                     }
                 }
             }
@@ -1523,6 +1642,7 @@ ApplicationWindow {
                 GridLayout {
                     Layout.fillWidth: true
                     columns: Math.max(1, Math.floor(width / win.sp(250)))
+                    uniformCellWidths: true
                     columnSpacing: 8
                     rowSpacing: 8
 
@@ -1536,7 +1656,7 @@ ApplicationWindow {
                             readonly property bool isPinned: fx.pinned.includes(modelData)
                             readonly property var badges: win.fxBadges((fx.presets, fx.presetFx(modelData)))
                             Layout.fillWidth: true
-                            implicitHeight: win.sp(128)
+                            implicitHeight: win.sp(150) // room for two rows of badges
                             topPadding: 14
                             bottomPadding: 12
                             leftPadding: 16
@@ -1738,7 +1858,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 8
                         IconButton {
-                            icon.source: "data/icons/speaker.svg"
+                            icon.source: app.muted ? "data/icons/mic_off.svg" : "data/icons/mic.svg"
                             icon.width: win.sp(18); icon.height: win.sp(18)
                             icon.color: app.muted ? win.m3.surfaceVariantInk : win.m3.primary
                             opacity: app.muted ? 0.5 : 1
@@ -1778,7 +1898,7 @@ ApplicationWindow {
                 SettingRow {
                     title: qsTr("Enable voice effects")
                     subtitle: qsTr("Routes your microphone through Koemori (%1).").arg(fx.backend)
-                    Switch {
+                    Toggle {
                         checked: fx.enabled
                         onToggled: {
                             fx.enabled = checked
@@ -1795,7 +1915,7 @@ ApplicationWindow {
                         textRole: "label"
                         valueRole: "source"
                         model: [{label: qsTr("Automatic"), source: ""}].concat(
-                                   fx.devices.map(d => ({label: d.label + " (" + d.kind + ")", source: d.source}))
+                                   fx.devices.map(d => ({label: d.label + " (" + win.kindName(d.kind) + ")", source: d.source}))
                                    .filter((d, i, all) => all.findIndex(o => o.source === d.source) === i))
                         currentIndex: Math.max(0, model.findIndex(d => d.source === fx.source))
                         onActivated: fx.source = currentValue
@@ -1804,7 +1924,7 @@ ApplicationWindow {
                 SettingRow {
                     title: qsTr("Mute microphone")
                     subtitle: qsTr("Silences the processed output without turning off the chain.")
-                    Switch {
+                    Toggle {
                         checked: fx.muted
                         onToggled: fx.muted = checked
                     }
@@ -1812,7 +1932,7 @@ ApplicationWindow {
                 SettingRow {
                     title: qsTr("Show Koemori devices")
                     subtitle: qsTr("Show internal Koemori nodes (capture/monitor) in the input list.")
-                    Switch {
+                    Toggle {
                         checked: fx.showInternalDevices
                         onToggled: fx.showInternalDevices = checked
                     }
@@ -1939,7 +2059,7 @@ ApplicationWindow {
                 SettingRow {
                     title: qsTr("Spectrum visualizer")
                     subtitle: qsTr("Shows your microphone input spectrum. Only runs while the window is visible.")
-                    Switch { checked: shell.visualizer; onToggled: shell.visualizer = checked }
+                    Toggle { checked: shell.visualizer; onToggled: shell.visualizer = checked }
                 }
                 SettingRow {
                     visible: shell.visualizer
@@ -1986,13 +2106,13 @@ ApplicationWindow {
                 SettingRow {
                     title: qsTr("Start on login")
                     subtitle: qsTr("Starts in the background so your voice effects are always ready.")
-                    Switch { checked: shell.autostart; onToggled: shell.autostart = checked }
+                    Toggle { checked: shell.autostart; onToggled: shell.autostart = checked }
                 }
                 SettingRow {
                     title: qsTr("Keep running in the system tray")
                     subtitle: shell.trayAvailable ? qsTr("Closing the window keeps voice effects running.")
                                                   : qsTr("No system tray found on this desktop.")
-                    Switch { enabled: shell.trayAvailable; checked: shell.tray; onToggled: shell.tray = checked }
+                    Toggle { enabled: shell.trayAvailable; checked: shell.tray; onToggled: shell.tray = checked }
                 }
                 SettingRow {
                     title: qsTr("Backup")
@@ -2171,8 +2291,8 @@ ApplicationWindow {
         onOpened: nameField.forceActiveFocus()
         Component.onCompleted: {
             standardButton(Dialog.Save).enabled = Qt.binding(() => nameField.text.trim() !== "")
-            win.setTip(standardButton(Dialog.Save), qsTr("Save the current voice effects as a new preset"))
-            win.setTip(standardButton(Dialog.Cancel), qsTr("Close without changing anything"))
+            win.setTip(standardButton(Dialog.Save), qsTr("Save"), qsTr("Save the current voice effects as a new preset"))
+            win.setTip(standardButton(Dialog.Cancel), qsTr("Cancel"), qsTr("Close without changing anything"))
         }
         onAccepted: if (!fx.savePreset(nameField.text)) win.toast(qsTr("Invalid name, or it belongs to a built-in preset"))
                     else win.toast(qsTr("Saved \"%1\"").arg(nameField.text.trim()))
@@ -2339,7 +2459,7 @@ ApplicationWindow {
         width: Math.min(win.sp(560), win.width - 48)
         height: Math.min(560, win.height - 48)
         standardButtons: Dialog.Close
-        Component.onCompleted: win.setTip(standardButton(Dialog.Close), qsTr("Close this window"))
+        Component.onCompleted: win.setTip(standardButton(Dialog.Close), qsTr("Close"), qsTr("Close this window"))
         Flickable {
             anchors.fill: parent
             anchors.rightMargin: -12

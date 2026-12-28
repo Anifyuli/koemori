@@ -1,54 +1,28 @@
 #include "apps.h"
-#include "backend.h"
-#include <QCoreApplication>
-#include <QCryptographicHash>
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
 #include <QIcon>
-#include <QImage>
-#include <QPixmap>
 #include <QSettings>
-#include <QStandardPaths>
-#include <QUrl>
-#include <cmath>
-
-namespace { QString own() { return QString::number(QCoreApplication::applicationPid()); } }
 
 Apps::Apps(QObject *parent) : QAbstractListModel(parent)
 {
     connect(&Pulse::get(), &Pulse::sourceOutputsChanged, this, &Apps::refresh);
 }
 
-QVariantMap Apps::icon(const QString &command, const QString &appName) const
+// The icon theme's name for the app's icon, "" if it has none.
+static QString iconName(const QHash<QString, QString> &props)
 {
-    QString key;
-    QDir dirs(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/icons");
-    for (const QString &part : {command.section(' ', 0, 0), appName}) {
-        if (part.isEmpty()) continue;
-        const QByteArray id = QCryptographicHash::hash(part.toUtf8(), QCryptographicHash::Sha1).toHex().left(16);
-        key = QStringLiteral("image://apps/%1-%2.png").arg(part, QString::fromLatin1(id));
-        const QString file = dirs.filePath(QString::fromLatin1(id) + ".png");
-        if (QFile::exists(file)) return {{"key", key}, {"url", QUrl::fromLocalFile(file)}};
-        QString found;
-        int best = 1 << 30;
-        for (const QString &theme : {QStringLiteral("hicolor"), QIcon::themeName()}) {
-            for (const QString &sub : {"apps", "actions", "devices", "mimetypes", "places", "status", "categories"}) {
-                QDir d(dirs.filePath(theme + "/" + sub));
-                const QStringList names = {part, part + QStringLiteral(".png"), part + QStringLiteral(".svg")};
-                for (const QFileInfo &fi : d.entryInfoList(names, QDir::Files)) {
-                    const int px = fi.fileName().section('-', 0, 0).section('x', 1).toInt();
-                    if (std::abs(px - 48) < best) { best = std::abs(px - 48); found = fi.absoluteFilePath(); }
-                }
-            }
-        }
-        if (found.isEmpty()) continue;
-        QImage img(found);
-        if (!img.isNull() && img.width() > 256) img = img.scaled(256, 256, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-        QDir().mkpath(dirs.absolutePath());
-        if (img.save(file, "PNG")) return {{"key", key}, {"url", QUrl::fromLocalFile(file)}};
+    for (const char *key : {"application.icon_name", "application.icon-name", "application.process.binary", "application.name"}) {
+        const QString name = props.value(key);
+        for (const QString &n : {name, name.toLower(), name.toLower().replace(' ', '-')})
+            if (!n.isEmpty() && QIcon::hasThemeIcon(n)) return n;
     }
-    return {{"key", key}, {"url", {}}};
+    return {};
+}
+
+QPixmap AppIconProvider::requestPixmap(const QString &id, QSize *size, const QSize &requested)
+{
+    const QPixmap px = QIcon::fromTheme(id).pixmap(requested.isValid() ? requested : QSize(64, 64));
+    if (size) *size = px.size();
+    return px;
 }
 
 const Apps::App *Apps::find(const QString &id) const
@@ -62,7 +36,7 @@ void Apps::refresh()
 {
     QList<App> fresh;
     for (const SourceOutputInfo &o : Pulse::get().sourceOutputs()) {
-        if (o.props.value("application.process.id") == own()) continue;
+        if (o.ours()) continue;
         const QString key = o.props.value("application.process.id") + ":" + o.props.value("application.process.binary", o.props.value("node.name"));
         bool dup = false;
         for (const App &a : fresh) dup |= a.key == key;
@@ -85,7 +59,10 @@ QVariant Apps::data(const QModelIndex &idx, int role) const
     const App &a = apps_[idx.row()];
     switch (role) {
     case IdRole: return a.key;
-    case IconRole: return icon(a.props.value("application.process.binary"), a.props.value("application.name")).value("url");
+    case IconRole: {
+        const QString n = iconName(a.props);
+        return n.isEmpty() ? QString() : "image://appicon/" + n;
+    }
     case NameRole: {
         const QString n = a.props.value("application.name");
         return n.isEmpty() ? a.props.value("node.name") : n;

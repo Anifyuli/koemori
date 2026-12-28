@@ -2,6 +2,49 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_TW">
 <context>
+    <name>Controller</name>
+    <message>
+        <source>No change: the voice as it is</source>
+        <translation>不作更改：原本的聲音</translation>
+    </message>
+    <message>
+        <source>Hiss and hum down, voice forward</source>
+        <translation>降低嘶聲與嗡聲，突出人聲</translation>
+    </message>
+    <message>
+        <source>Clear for teaching: steady, low noise, easy to hear</source>
+        <translation>適合教學：平穩、低噪、易聽清</translation>
+    </message>
+    <message>
+        <source>Meeting/call: natural, denoised, stable level</source>
+        <translation>會議／通話：自然、降噪、音量穩定</translation>
+    </message>
+    <message>
+        <source>Recording: clean detail, gentle control</source>
+        <translation>錄音：細節乾淨，控制柔和</translation>
+    </message>
+    <message>
+        <source>Broadcast voice: denoised, even, close</source>
+        <translation>播音人聲：降噪、均勻、貼近</translation>
+    </message>
+    <message>
+        <source>Chat voice: gated, present, never clipping</source>
+        <translation>聊天語音：帶噪音閘、突出、不破音</translation>
+    </message>
+    <message>
+        <source>For noisy rooms: strongest cleanup first</source>
+        <translation>適合嘈雜房間：最強降噪</translation>
+    </message>
+    <message>
+        <source>Whisper to shout stays even</source>
+        <translation>從低語到高喊都保持均勻</translation>
+    </message>
+    <message>
+        <source>Gentle glue for soft-spoken moments</source>
+        <translation>為輕聲細語溫和潤色</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>NR</source>
@@ -34,26 +77,6 @@
     <message>
         <source>Thy voice, most finely wrought</source>
         <translation>聲韻輕琢，澄澈如初</translation>
-    </message>
-    <message>
-        <source>For ears that catch each whispered word</source>
-        <translation>為捕捉每一句輕語的雙耳而生</translation>
-    </message>
-    <message>
-        <source>To every microphone, a most agreeable tone</source>
-        <translation>為每一支麥克風，獻上宜人音色</translation>
-    </message>
-    <message>
-        <source>Each syllable attended with the utmost care</source>
-        <translation>每一音節，皆悉心雕琢</translation>
-    </message>
-    <message>
-        <source>Hiss most subdued, silence most profound, I daresay</source>
-        <translation>嘶聲盡斂，靜謐尤深</translation>
-    </message>
-    <message>
-        <source>Come, lend thine ear to a gentler voice</source>
-        <translation>請傾聽更加溫和清澈的聲音</translation>
     </message>
     <message>
         <source>A most harmonious contrivance, upon my word</source>
@@ -156,14 +179,6 @@
         <translation>比較</translation>
     </message>
     <message>
-        <source>Level</source>
-        <translation>音量</translation>
-    </message>
-    <message>
-        <source>Peak level in dBFS. Red means it clipped.</source>
-        <translation>峰值電平（dBFS），紅色表示已削波。</translation>
-    </message>
-    <message>
         <source>Clip</source>
         <translation>削波</translation>
     </message>
@@ -172,24 +187,12 @@
         <translation>%1 dB</translation>
     </message>
     <message>
-        <source>Hit 0 dBFS and may clip: lower Gain or turn on Limiter.</source>
-        <translation>達到 0 dBFS，可能發生削波：請降低增益或啟用限幅器。</translation>
-    </message>
-    <message>
-        <source>Voice effects</source>
-        <translation>人聲音效</translation>
-    </message>
-    <message>
         <source>Undo (Ctrl+Z)</source>
         <translation>復原（Ctrl+Z）</translation>
     </message>
     <message>
         <source>Redo (Ctrl+Shift+Z)</source>
         <translation>重做（Ctrl+Shift+Z）</translation>
-    </message>
-    <message>
-        <source>Muted</source>
-        <translation>已靜音</translation>
     </message>
     <message>
         <source>Mute</source>
@@ -276,10 +279,6 @@
         <translation>將低於此閾值的聲音靜音</translation>
     </message>
     <message>
-        <source>Raw microphone peak level before effects.</source>
-        <translation>音效前的原始麥克風峰值電平。</translation>
-    </message>
-    <message>
         <source>De-esser</source>
         <translation>去齒音</translation>
     </message>
@@ -300,28 +299,8 @@
         <translation>安全上限，防止響亮峰值削波</translation>
     </message>
     <message>
-        <source>Output</source>
-        <translation>輸出</translation>
-    </message>
-    <message>
-        <source>Processed peak level after the effects chain.</source>
-        <translation>經過音效鏈處理後的峰值電平。</translation>
-    </message>
-    <message>
-        <source>Pick a preset or toggle an effect above. Click a knob to select it, then drag or scroll (Ctrl = fine). Switch to Advanced for the compressor.</source>
-        <translation>選擇預設或切換上方音效。按一下旋鈕選取後拖曳或滾輪調整（Ctrl 微調）。切換至「進階」以使用壓縮器。</translation>
-    </message>
-    <message>
         <source>Gain &amp; Limiter</source>
         <translation>增益與限幅器</translation>
-    </message>
-    <message>
-        <source>In</source>
-        <translation>輸入</translation>
-    </message>
-    <message>
-        <source>Out</source>
-        <translation>輸出</translation>
     </message>
     <message>
         <source>Noise cleanup</source>
@@ -520,6 +499,126 @@
         <translation>麥克風</translation>
     </message>
     <message>
+        <source>That every whispered word be plainly heard</source>
+        <translation>願每一句輕語，皆清晰可聞</translation>
+    </message>
+    <message>
+        <source>To each listener, a most agreeable voice</source>
+        <translation>致每一位聽者，獻上宜人之聲</translation>
+    </message>
+    <message>
+        <source>Each syllable attended to with the utmost care</source>
+        <translation>每一音節，皆悉心雕琢</translation>
+    </message>
+    <message>
+        <source>Hiss most subdued, diction most distinct, I daresay</source>
+        <translation>嘶聲盡斂，字字分明</translation>
+    </message>
+    <message>
+        <source>Pray, speak freely, and be most clearly heard</source>
+        <translation>請暢所欲言，聲聲清晰入耳</translation>
+    </message>
+    <message>
+        <source>What the microphone picks up. Loud words should land in the marked zone.</source>
+        <translation>麥克風拾取的聲音。較大的說話聲應落在標記區域內。</translation>
+    </message>
+    <message>
+        <source>To apps</source>
+        <translation>傳給應用程式</translation>
+    </message>
+    <message>
+        <source>What recording apps get, after the effects.</source>
+        <translation>經過效果處理後，錄音應用程式收到的聲音。</translation>
+    </message>
+    <message>
+        <source>No microphone found: plug one in.</source>
+        <translation>找不到麥克風：請接上一個。</translation>
+    </message>
+    <message>
+        <source>Too loud: the microphone distorts before any effect can help. Turn its volume down.</source>
+        <translation>音量過大：聲音在麥克風處已失真，任何效果都無法補救。請調低麥克風音量。</translation>
+    </message>
+    <message>
+        <source>Muted: apps hear silence.</source>
+        <translation>已靜音：應用程式聽不到聲音。</translation>
+    </message>
+    <message>
+        <source>Say something to check your level.</source>
+        <translation>說句話來檢查音量。</translation>
+    </message>
+    <message>
+        <source>A bit quiet: come closer, or raise the microphone&apos;s volume.</source>
+        <translation>聲音偏小：請靠近一些，或調高麥克風音量。</translation>
+    </message>
+    <message>
+        <source>Nearly too loud: turn the microphone down a little.</source>
+        <translation>接近過大：請稍微調低麥克風音量。</translation>
+    </message>
+    <message>
+        <source>Good level.</source>
+        <translation>音量合適。</translation>
+    </message>
+    <message>
+        <source>Lower mic volume</source>
+        <translation>調低麥克風音量</translation>
+    </message>
+    <message>
+        <source>Turn the microphone itself down by 12 dB</source>
+        <translation>將麥克風本身的音量調低 12 dB</translation>
+    </message>
+    <message>
+        <source>Could not change the microphone&apos;s volume</source>
+        <translation>無法變更麥克風音量</translation>
+    </message>
+    <message>
+        <source>Calibration</source>
+        <translation>校準</translation>
+    </message>
+    <message>
+        <source>Stay silent: listening to the room…</source>
+        <translation>請保持安靜：正在聆聽環境…</translation>
+    </message>
+    <message>
+        <source>Now speak as you normally do…</source>
+        <translation>現在請像平常一樣說話…</translation>
+    </message>
+    <message>
+        <source>Fits the effects to your voice and room, in about 10 seconds.</source>
+        <translation>約 10 秒，讓效果貼合你的聲音和環境。</translation>
+    </message>
+    <message>
+        <source>Calibrate</source>
+        <translation>校準</translation>
+    </message>
+    <message>
+        <source>Sets gain, noise reduction, gate, auto gain and compressor. Ctrl+Z brings the old ones back.</source>
+        <translation>設定增益、降噪、噪音閘、自動增益和壓縮器。按 Ctrl+Z 可復原。</translation>
+    </message>
+    <message>
+        <source>My voice</source>
+        <translation>我的聲音</translation>
+    </message>
+    <message>
+        <source>Calibrated. Save it as a preset to keep it.</source>
+        <translation>已校準。可儲存為預設集以便再次使用。</translation>
+    </message>
+    <message>
+        <source>Too loud: lower the microphone&apos;s volume, then calibrate again.</source>
+        <translation>音量過大：請調低麥克風音量後重新校準。</translation>
+    </message>
+    <message>
+        <source>Could not tell your voice from the room. Come closer or find a quieter spot, then try again.</source>
+        <translation>無法區分你的聲音與環境噪音。請靠近一些或換個安靜的地方再試。</translation>
+    </message>
+    <message>
+        <source>The microphone stopped or changed. Try again.</source>
+        <translation>麥克風已停止或已更換。請重試。</translation>
+    </message>
+    <message>
+        <source>Click a knob to select it, then drag or scroll (Ctrl = fine).</source>
+        <translation>點選旋鈕，然後拖曳或捲動（Ctrl = 微調）。</translation>
+    </message>
+    <message>
         <source>Enable voice effects</source>
         <translation>啟用人聲音效</translation>
     </message>
@@ -550,6 +649,14 @@
     <message>
         <source>Silences the processed output without turning off the chain.</source>
         <translation>在不關閉音效鏈的情況下將輸出靜音。</translation>
+    </message>
+    <message>
+        <source>Show Koemori devices</source>
+        <translation>顯示 Koemori 裝置</translation>
+    </message>
+    <message>
+        <source>Show internal Koemori nodes (capture/monitor) in the input list.</source>
+        <translation>在輸入清單中顯示 Koemori 內部節點（擷取／監聽）。</translation>
     </message>
     <message>
         <source>Appearance</source>
@@ -996,6 +1103,10 @@
         <translation>關閉此視窗</translation>
     </message>
     <message>
+        <source>Close</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
         <source>Delete this preset?</source>
         <translation>要刪除此預設集嗎？</translation>
     </message>
@@ -1099,22 +1210,6 @@
         <translation>結束</translation>
     </message>
     <message>
-        <source>FX: on</source>
-        <translation>FX：開</translation>
-    </message>
-    <message>
-        <source>FX: off</source>
-        <translation>FX：關</translation>
-    </message>
-    <message>
-        <source>Click to turn the FX off</source>
-        <translation>按一下關閉 FX</translation>
-    </message>
-    <message>
-        <source>Click to turn the FX on</source>
-        <translation>按一下開啟 FX</translation>
-    </message>
-    <message>
         <source>Mute: on</source>
         <translation>靜音：開</translation>
     </message>
@@ -1131,8 +1226,28 @@
         <translation>按一下靜音</translation>
     </message>
     <message>
-        <source> (off)</source>
-        <translation>（關）</translation>
+        <source>Bypass</source>
+        <translation>旁路</translation>
+    </message>
+    <message>
+        <source>Bypass: on</source>
+        <translation>旁路：開</translation>
+    </message>
+    <message>
+        <source>Bypass effects (send raw mic)</source>
+        <translation>旁路效果（傳送原始麥克風聲音）</translation>
+    </message>
+    <message>
+        <source>Turn effects back on</source>
+        <translation>重新開啟效果</translation>
+    </message>
+    <message>
+        <source> (bypassed)</source>
+        <translation>（已旁路）</translation>
+    </message>
+    <message>
+        <source> (muted)</source>
+        <translation>（已靜音）</translation>
     </message>
     <message>
         <source>Start Koemori on login</source>

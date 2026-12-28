@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QTextStream>
+#include <QTimer>
 #include <QUrl>
 
 static const char *kUsage = R"(Usage: koemori [command]
@@ -19,7 +20,7 @@ Without a command the window opens (or an open window is raised).
                                 keys: gainDb agc agcDb nr nrAmount gate gateDb
                                       deess deessDb comp compDb compRatio
                                       compAtk compRel limiter limiterDb mute
-                                      source enabled preset
+                                      source (or auto) enabled preset
   devices                       list detected inputs (* = selected)
   presets                       list presets (* = active)
   load <preset>                 load a preset
@@ -42,8 +43,18 @@ keeps its own settings and preset.
 
 static bool setValue(Controller &ctl, const QString &key, const QString &text)
 {
-    if (key == "source") { ctl.setSource(text); return true; }
-    if (key == "enabled") { ctl.setEnabled(text == "on" || text == "true" || text == "1"); return true; }
+    if (key == "source") {
+        const QString name = text == "auto" ? QString() : text;
+        bool known = name.isEmpty();
+        for (const QVariant &d : ctl.devices()) known |= d.toMap()["source"] == name;
+        if (known) ctl.setSource(name);
+        return known;
+    }
+    if (key == "enabled") {
+        if (text != "on" && text != "off") return false;
+        ctl.setEnabled(text == "on");
+        return true;
+    }
     if (key == "preset") { return ctl.loadPreset(text); }
     QVariant v = text;
     if (v == "true" || v == "on") v = true;
@@ -73,12 +84,12 @@ int runCli(Controller &ctl, Shell *shell, const QStringList &a, const QDir &cwd,
             if (a[1] == "source") { out << ctl.source() << '\n'; return 0; }
             out << "unknown key: " << a[1] << '\n'; return 1;
         }
-        if (!setValue(ctl, a[1], a[2])) { out << "unknown key: " << a[1] << '\n'; return 1; }
+        if (!setValue(ctl, a[1], a[2])) { out << "unknown key or bad value: " << a[1] << " " << a[2] << '\n'; return 1; }
         return 0;
     }
     if (cmd == "set") {
         if (a.size() != 3) { out << "usage: set <key> <value>\n"; return 1; }
-        if (!setValue(ctl, a[1], a[2])) { out << "unknown key: " << a[1] << '\n'; return 1; }
+        if (!setValue(ctl, a[1], a[2])) { out << "unknown key or bad value: " << a[1] << " " << a[2] << '\n'; return 1; }
         return 0;
     }
     if (cmd == "devices") { out << ctl.devicesText() << '\n'; return 0; }
@@ -98,8 +109,9 @@ int runCli(Controller &ctl, Shell *shell, const QStringList &a, const QDir &cwd,
     if (cmd == "export" && a.size() == 2) return ctl.exportFile(fileArg(cwd, a[1])) ? 0 : 1;
     if (cmd == "backup" && a.size() == 2) return ctl.backup(fileArg(cwd, a[1])) ? 0 : 1;
     if (cmd == "restore" && a.size() == 2) {
-        if (!ctl.restoreBackup(fileArg(cwd, a[1]))) return 1;
-        out << "restored; restart Koemori to apply fully\n";
+        if (!ctl.restoreBackup(fileArg(cwd, a[1]))) { out << "not a Koemori backup, or it could not be restored\n"; return 1; }
+        out << "Restored. The previous settings are in " << Controller::beforeRestore() << "\n";
+        if (shell) QTimer::singleShot(200, shell, [shell] { emit shell->restartRequested(false); }); // after this answer
         return 0;
     }
     if (cmd == "undo") return ctl.undo() ? 0 : 1;

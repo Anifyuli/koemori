@@ -1,6 +1,5 @@
 #pragma once
 #include "backend.h"
-#include <cmath>
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
@@ -15,7 +14,6 @@ class Controller : public QObject {
     Q_PROPERTY(QString preset READ preset NOTIFY stateChanged)
     Q_PROPERTY(bool modified READ modified NOTIFY stateChanged)
     Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY valuesChanged)
-    Q_PROPERTY(double outputPeak READ outputPeak NOTIFY outputPeakChanged)
     // All effect values at once: {gainDb, agc, agcDb, nr, nrAmount, gate, gateDb,
     // deess, deessDb, comp, compDb, compRatio, compAtk, compRel, limiter, limiterDb}.
     // QML binds eq.fx.gainDb etc.; setFx() is the only way to change one.
@@ -46,6 +44,7 @@ public:
     const Fx &current() const { return cur_; }
     QString source() const;
     void setSource(const QString &name);
+    QString deviceSource() const { return device_.value("source").toString(); }
     QString deviceLabel() const { return device_.value("label").toString(); }
     QString deviceKind() const { return device_.value("kind").toString(); }
     QString backendName() const { return backend_->name(); }
@@ -57,15 +56,14 @@ public:
 
     bool canUndo() const { return !undo_.isEmpty(); }
     bool canRedo() const { return !redo_.isEmpty(); }
+    Q_INVOKABLE bool lowerInputVolume(); // of the microphone itself, when it clips
     Q_INVOKABLE bool undo();
     Q_INVOKABLE bool redo();
     Q_INVOKABLE bool neverUsed() const; // the FX was never turned on: time for the guide
-    Q_INVOKABLE bool muted() const; // FX mute state
+    bool muted() const { return muted_; }
     Q_INVOKABLE void setMuted(bool on); // toggle FX mute
-    double outputPeak() const { return outputPeak_; }
-    void setOutputPeak(double p) { if (std::fabs(p - outputPeak_) > 1e-4) { outputPeak_ = p; emit outputPeakChanged(); } }
 
-
+    void setSound(const Fx &f); // all effects at once, one undo step
     Q_INVOKABLE bool setFx(const QString &key, const QVariant &value);
     Q_INVOKABLE QVariantMap presetFx(const QString &name) const; // values as saved (defaults if none)
     Q_INVOKABLE bool loadPreset(const QString &name);
@@ -85,24 +83,22 @@ public:
     Q_INVOKABLE QString status() const;
     Q_INVOKABLE QString config() const;
     Q_INVOKABLE QString devicesText() const;
-    static QString beforeRestore();
-    Q_INVOKABLE bool takeRestored();
+    static QString beforeRestore(); // the settings as they were, in a backup file
+    Q_INVOKABLE bool takeRestored(); // true once after a restore
 
 signals:
     void stateChanged();
     void valuesChanged();
-    void outputPeakChanged();
     void presetsChanged();
     void devicesChanged();
     void historyChanged();
 
 private:
-    Fx dsp() const { return cur_; }
-    void settingChanged();
+    Fx dsp() const;
     void touched();
+    void changed();
     void saveState() const;
-    void saveSourceState(const QString &key) const;
-    void loadSourceState(const QString &key);
+    void loadState();
     void poll();
     bool startFx();
     void revive();
@@ -110,7 +106,6 @@ private:
     void setDevice(const QVariantMap &dev);
     QVariantMap findDevice(const QString &name) const;
     QString wantedSource() const;
-    QString nodeName(const QVariantMap &dev) const;
 
     struct Snapshot { Fx sound; QString preset; bool modified; };
     Snapshot snapshot() const { return {cur_, preset_, modified_}; }
@@ -121,14 +116,13 @@ private:
 
     std::unique_ptr<Backend> backend_;
     Fx cur_;
-    double outputPeak_ = 0;
+    bool muted_ = false;
     QString preset_ = "Natural";
-    QVariantMap device_; // key, source, node, label, kind
+    QVariantMap device_; // key, source, label, kind
     bool live_, enabled_ = false, modified_ = false;
     QVariantList devices_;
-    QTimer debounce_, poll_, burst_, calm_, debounce_sources_;
+    QTimer debounce_, poll_, burst_, calm_;
     int tries_ = 0;
     QList<Snapshot> undo_, redo_;
     Snapshot settled_;
-    bool restored_ = false;
 };

@@ -2,6 +2,49 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="id_ID">
 <context>
+    <name>Controller</name>
+    <message>
+        <source>No change: the voice as it is</source>
+        <translation>Tanpa perubahan: suara apa adanya</translation>
+    </message>
+    <message>
+        <source>Hiss and hum down, voice forward</source>
+        <translation>Desis dan dengung turun, suara menonjol</translation>
+    </message>
+    <message>
+        <source>Clear for teaching: steady, low noise, easy to hear</source>
+        <translation>Jelas untuk mengajar: stabil, minim derau, mudah didengar</translation>
+    </message>
+    <message>
+        <source>Meeting/call: natural, denoised, stable level</source>
+        <translation>Rapat/panggilan: alami, bebas derau, level stabil</translation>
+    </message>
+    <message>
+        <source>Recording: clean detail, gentle control</source>
+        <translation>Rekaman: detail bersih, kontrol halus</translation>
+    </message>
+    <message>
+        <source>Broadcast voice: denoised, even, close</source>
+        <translation>Suara siaran: bebas derau, rata, terasa dekat</translation>
+    </message>
+    <message>
+        <source>Chat voice: gated, present, never clipping</source>
+        <translation>Suara obrolan: ber-gate, menonjol, tidak pecah</translation>
+    </message>
+    <message>
+        <source>For noisy rooms: strongest cleanup first</source>
+        <translation>Untuk ruangan bising: pembersihan terkuat</translation>
+    </message>
+    <message>
+        <source>Whisper to shout stays even</source>
+        <translation>Dari bisikan sampai teriakan tetap rata</translation>
+    </message>
+    <message>
+        <source>Gentle glue for soft-spoken moments</source>
+        <translation>Sentuhan halus untuk tutur yang lembut</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>NR</source>
@@ -34,26 +77,6 @@
     <message>
         <source>Thy voice, most finely wrought</source>
         <translation>Suaramu, ditempa sehalus mungkin</translation>
-    </message>
-    <message>
-        <source>For ears that catch each whispered word</source>
-        <translation>Bagi telinga yang menangkap setiap bisikan</translation>
-    </message>
-    <message>
-        <source>To every microphone, a most agreeable tone</source>
-        <translation>Untuk tiap mikrofon, nada yang paling nyaman</translation>
-    </message>
-    <message>
-        <source>Each syllable attended with the utmost care</source>
-        <translation>Setiap suku kata dirawat sepenuh hati</translation>
-    </message>
-    <message>
-        <source>Hiss most subdued, silence most profound, I daresay</source>
-        <translation>Desis mereda, hening pun terasa lebih dalam</translation>
-    </message>
-    <message>
-        <source>Come, lend thine ear to a gentler voice</source>
-        <translation>Dengarkanlah suara yang lebih lembut</translation>
     </message>
     <message>
         <source>A most harmonious contrivance, upon my word</source>
@@ -156,14 +179,6 @@
         <translation>Bandingkan</translation>
     </message>
     <message>
-        <source>Level</source>
-        <translation>Level</translation>
-    </message>
-    <message>
-        <source>Peak level in dBFS. Red means it clipped.</source>
-        <translation>Level puncak dalam dBFS. Merah berarti mengalami clipping.</translation>
-    </message>
-    <message>
         <source>Clip</source>
         <translation>Clip</translation>
     </message>
@@ -172,24 +187,12 @@
         <translation>%1 dB</translation>
     </message>
     <message>
-        <source>Hit 0 dBFS and may clip: lower Gain or turn on Limiter.</source>
-        <translation>Mencapai 0 dBFS dan mungkin pecah: turunkan Gain atau aktifkan Limiter.</translation>
-    </message>
-    <message>
-        <source>Voice effects</source>
-        <translation>Efek suara</translation>
-    </message>
-    <message>
         <source>Undo (Ctrl+Z)</source>
         <translation>Urungkan (Ctrl+Z)</translation>
     </message>
     <message>
         <source>Redo (Ctrl+Shift+Z)</source>
         <translation>Ulangi (Ctrl+Shift+Z)</translation>
-    </message>
-    <message>
-        <source>Muted</source>
-        <translation>Dibisukan</translation>
     </message>
     <message>
         <source>Mute</source>
@@ -276,10 +279,6 @@
         <translation>Membisukan suara yang lebih pelan dari ambang ini</translation>
     </message>
     <message>
-        <source>Raw microphone peak level before effects.</source>
-        <translation>Level puncak mikrofon mentah sebelum efek.</translation>
-    </message>
-    <message>
         <source>De-esser</source>
         <translation>De-esser</translation>
     </message>
@@ -300,28 +299,8 @@
         <translation>Batas aman agar puncak suara keras tidak pecah</translation>
     </message>
     <message>
-        <source>Output</source>
-        <translation>Output</translation>
-    </message>
-    <message>
-        <source>Processed peak level after the effects chain.</source>
-        <translation>Level puncak hasil olahan setelah rangkaian efek.</translation>
-    </message>
-    <message>
-        <source>Pick a preset or toggle an effect above. Click a knob to select it, then drag or scroll (Ctrl = fine). Switch to Advanced for the compressor.</source>
-        <translation>Pilih preset atau aktifkan efek di atas. Klik kenop untuk memilih, lalu seret atau gulir (Ctrl = halus). Beralih ke Lanjutan untuk kompresor.</translation>
-    </message>
-    <message>
         <source>Gain &amp; Limiter</source>
         <translation>Gain &amp; Limiter</translation>
-    </message>
-    <message>
-        <source>In</source>
-        <translation>Masuk</translation>
-    </message>
-    <message>
-        <source>Out</source>
-        <translation>Keluar</translation>
     </message>
     <message>
         <source>Noise cleanup</source>
@@ -520,6 +499,126 @@
         <translation>Mikrofon</translation>
     </message>
     <message>
+        <source>That every whispered word be plainly heard</source>
+        <translation>Agar setiap bisikan terdengar jelas</translation>
+    </message>
+    <message>
+        <source>To each listener, a most agreeable voice</source>
+        <translation>Untuk tiap pendengar, suara yang paling nyaman</translation>
+    </message>
+    <message>
+        <source>Each syllable attended to with the utmost care</source>
+        <translation>Setiap suku kata dirawat sepenuh hati</translation>
+    </message>
+    <message>
+        <source>Hiss most subdued, diction most distinct, I daresay</source>
+        <translation>Desis mereda, tutur kata pun kian jernih</translation>
+    </message>
+    <message>
+        <source>Pray, speak freely, and be most clearly heard</source>
+        <translation>Silakan bicara leluasa, niscaya terdengar jernih</translation>
+    </message>
+    <message>
+        <source>What the microphone picks up. Loud words should land in the marked zone.</source>
+        <translation>Yang ditangkap mikrofon. Kata yang keras sebaiknya jatuh di zona bertanda.</translation>
+    </message>
+    <message>
+        <source>To apps</source>
+        <translation>Ke aplikasi</translation>
+    </message>
+    <message>
+        <source>What recording apps get, after the effects.</source>
+        <translation>Yang diterima aplikasi perekam, setelah efek.</translation>
+    </message>
+    <message>
+        <source>No microphone found: plug one in.</source>
+        <translation>Mikrofon tidak ditemukan: colokkan satu.</translation>
+    </message>
+    <message>
+        <source>Too loud: the microphone distorts before any effect can help. Turn its volume down.</source>
+        <translation>Terlalu keras: suara sudah pecah di mikrofon sebelum efek bisa menolong. Turunkan volumenya.</translation>
+    </message>
+    <message>
+        <source>Muted: apps hear silence.</source>
+        <translation>Dibisukan: aplikasi hanya mendengar keheningan.</translation>
+    </message>
+    <message>
+        <source>Say something to check your level.</source>
+        <translation>Ucapkan sesuatu untuk memeriksa level suara.</translation>
+    </message>
+    <message>
+        <source>A bit quiet: come closer, or raise the microphone&apos;s volume.</source>
+        <translation>Agak pelan: mendekatlah, atau naikkan volume mikrofon.</translation>
+    </message>
+    <message>
+        <source>Nearly too loud: turn the microphone down a little.</source>
+        <translation>Hampir terlalu keras: turunkan volume mikrofon sedikit.</translation>
+    </message>
+    <message>
+        <source>Good level.</source>
+        <translation>Level sudah pas.</translation>
+    </message>
+    <message>
+        <source>Lower mic volume</source>
+        <translation>Turunkan volume mik</translation>
+    </message>
+    <message>
+        <source>Turn the microphone itself down by 12 dB</source>
+        <translation>Turunkan volume mikrofon itu sendiri sebesar 12 dB</translation>
+    </message>
+    <message>
+        <source>Could not change the microphone&apos;s volume</source>
+        <translation>Volume mikrofon tidak bisa diubah</translation>
+    </message>
+    <message>
+        <source>Calibration</source>
+        <translation>Kalibrasi</translation>
+    </message>
+    <message>
+        <source>Stay silent: listening to the room…</source>
+        <translation>Diam dulu: mendengarkan ruangan…</translation>
+    </message>
+    <message>
+        <source>Now speak as you normally do…</source>
+        <translation>Sekarang bicaralah seperti biasa…</translation>
+    </message>
+    <message>
+        <source>Fits the effects to your voice and room, in about 10 seconds.</source>
+        <translation>Menyesuaikan efek dengan suara dan ruanganmu, sekitar 10 detik.</translation>
+    </message>
+    <message>
+        <source>Calibrate</source>
+        <translation>Kalibrasi</translation>
+    </message>
+    <message>
+        <source>Sets gain, noise reduction, gate, auto gain and compressor. Ctrl+Z brings the old ones back.</source>
+        <translation>Menyetel gain, reduksi bising, gate, auto gain, dan kompresor. Ctrl+Z mengembalikan yang lama.</translation>
+    </message>
+    <message>
+        <source>My voice</source>
+        <translation>Suaraku</translation>
+    </message>
+    <message>
+        <source>Calibrated. Save it as a preset to keep it.</source>
+        <translation>Sudah dikalibrasi. Simpan sebagai preset agar bisa dipakai lagi.</translation>
+    </message>
+    <message>
+        <source>Too loud: lower the microphone&apos;s volume, then calibrate again.</source>
+        <translation>Terlalu keras: turunkan volume mikrofon, lalu kalibrasi lagi.</translation>
+    </message>
+    <message>
+        <source>Could not tell your voice from the room. Come closer or find a quieter spot, then try again.</source>
+        <translation>Suaramu sulit dibedakan dari bising ruangan. Mendekatlah atau cari tempat lebih tenang, lalu coba lagi.</translation>
+    </message>
+    <message>
+        <source>The microphone stopped or changed. Try again.</source>
+        <translation>Mikrofon berhenti atau berganti. Coba lagi.</translation>
+    </message>
+    <message>
+        <source>Click a knob to select it, then drag or scroll (Ctrl = fine).</source>
+        <translation>Klik kenop untuk memilihnya, lalu seret atau gulir (Ctrl = halus).</translation>
+    </message>
+    <message>
         <source>Enable voice effects</source>
         <translation>Aktifkan efek suara</translation>
     </message>
@@ -550,6 +649,14 @@
     <message>
         <source>Silences the processed output without turning off the chain.</source>
         <translation>Membisukan keluaran tanpa mematikan rangkaian efek.</translation>
+    </message>
+    <message>
+        <source>Show Koemori devices</source>
+        <translation>Tampilkan perangkat Koemori</translation>
+    </message>
+    <message>
+        <source>Show internal Koemori nodes (capture/monitor) in the input list.</source>
+        <translation>Tampilkan node internal Koemori (capture/monitor) di daftar input.</translation>
     </message>
     <message>
         <source>Appearance</source>
@@ -996,6 +1103,10 @@
         <translation>Tutup jendela ini</translation>
     </message>
     <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
         <source>Delete this preset?</source>
         <translation>Hapus preset ini?</translation>
     </message>
@@ -1099,22 +1210,6 @@
         <translation>Keluar</translation>
     </message>
     <message>
-        <source>FX: on</source>
-        <translation>FX: aktif</translation>
-    </message>
-    <message>
-        <source>FX: off</source>
-        <translation>FX: mati</translation>
-    </message>
-    <message>
-        <source>Click to turn the FX off</source>
-        <translation>Klik untuk mematikan FX</translation>
-    </message>
-    <message>
-        <source>Click to turn the FX on</source>
-        <translation>Klik untuk menyalakan FX</translation>
-    </message>
-    <message>
         <source>Mute: on</source>
         <translation>Bisu: aktif</translation>
     </message>
@@ -1131,8 +1226,28 @@
         <translation>Klik untuk membisukan</translation>
     </message>
     <message>
-        <source> (off)</source>
-        <translation> (mati)</translation>
+        <source>Bypass</source>
+        <translation>Lewati efek</translation>
+    </message>
+    <message>
+        <source>Bypass: on</source>
+        <translation>Lewati efek: aktif</translation>
+    </message>
+    <message>
+        <source>Bypass effects (send raw mic)</source>
+        <translation>Lewati efek (kirim suara mik asli)</translation>
+    </message>
+    <message>
+        <source>Turn effects back on</source>
+        <translation>Aktifkan efek lagi</translation>
+    </message>
+    <message>
+        <source> (bypassed)</source>
+        <translation> (dilewati)</translation>
+    </message>
+    <message>
+        <source> (muted)</source>
+        <translation> (dibisukan)</translation>
     </message>
     <message>
         <source>Start Koemori on login</source>

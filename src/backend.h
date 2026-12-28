@@ -2,7 +2,6 @@
 #include "micfx.h"
 #include <QLoggingCategory>
 #include <QStringList>
-#include <functional>
 #include <memory>
 
 Q_DECLARE_LOGGING_CATEGORY(lcKoemori) // qCDebug(lcKoemori): shown with --verbose
@@ -15,14 +14,12 @@ inline constexpr const char *kCapture = "koemori_capture"; // the filter-chain s
 class Backend {
 public:
     virtual ~Backend() = default;
-    virtual bool start(const Fx &f, const QString &source) = 0; // source: real input's node/source name
+    // source: the real input's name. Also moves a running chain to another input.
+    virtual bool start(const Fx &f, const QString &source) = 0;
     virtual void update(const Fx &f) = 0;
     virtual void stop() = 0;
     virtual bool running() = 0; // false after a sound server restart, until start()
-    // Point the chain at another input while running; false = caller should restart.
-    virtual bool retarget(const QString &source) { Q_UNUSED(source); return false; }
-    virtual void setExcluded(const QStringList &) {} // apps that bypass the FX
-    virtual void setOutputPeakCallback(std::function<void(double)>) {} // called with output peak (0..1)
+    virtual void setExcluded(const QStringList &apps) = 0; // these bypass the FX; also re-checks every app
     virtual QString name() const = 0;
 };
 

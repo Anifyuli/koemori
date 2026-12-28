@@ -11,7 +11,9 @@
 #include <pulse/error.h>
 #include <pulse/simple.h>
 #include <sys/prctl.h>
+#include <algorithm>
 #include <atomic>
+#include <csignal>
 #include <cstdlib>
 #include <cmath>
 #include <map>
@@ -55,6 +57,16 @@ static QString controlInit(const Fx &f)
     return parts.join(" ");
 }
 
+static constexpr const char *kSink = "koemori_sink"; // the PulseAudio backend's
+
+// The PulseAudio backend's modules outlive a crash. Left alone, their dead microphone has
+// the same name as the new one, whichever backend makes that.
+static void unloadOurModules()
+{
+    Pulse::get().unloadModules(QString("source_name=") + kFx);
+    Pulse::get().unloadModules(QString("sink_name=") + kSink);
+}
+
 // ---------------------------------------------------------------- PipeWire
 // Runs a separate `pipewire -c conf` client hosting libpipewire-module-filter-chain,
 // and controls it over our own PipeWire connection.
@@ -84,6 +96,7 @@ context.modules = [
         args = {
             node.description = "Koemori Purevoice"
             media.name       = "Koemori Purevoice"
+            audio.rate       = 48000 # what RNNoise knows; PipeWire converts
             audio.channels   = 2
             audio.position   = [ FL FR ]
             filter.graph = {
@@ -93,7 +106,7 @@ context.modules = [
                 inputs  = [ "fx:InL" "fx:InR" ]
                 outputs = [ "fx:OutL" "fx:OutR" ]
             }
-            capture.props  = { node.name = "%3" node.passive = true node.dont-reconnect = true%4 }
+            capture.props  = { node.name = "%3" node.passive = true state.restore-target = false%4 }
             playback.props = { node.name = "%5" media.class = Audio/Source node.description = "Koemori Purevoice" media.name = "Koemori Purevoice" }
         }
     }
@@ -123,11 +136,24 @@ public:
 
     bool start(const Fx &f, const QString &src) override
     {
+        // Another input with the chain running: listen there, no teardown. The settings
+        // change first, so the new input never gets the old one's.
+        if (proc.state() == QProcess::Running && pw && pw->connected()) {
+            update(f);
+            if (pw->moveNode(kCapture, src.toStdString())) {
+                target = src;
+                route();
+                return true;
+            }
+        }
         stop();
         if (fxPlugin.isEmpty()) { qCWarning(lcKoemori, "koemori-fx.so not found next to the app"); return false; }
         if (!pw || !pw->connected()) pw.reset(connectPw()); // the sound server restarted
         if (!pw) return false;
         target = src;
+
+        unloadOurModules();
+        if (!pw->waitForGone(kFx, 1000)) { qCWarning(lcKoemori, "another Koemori microphone is in the way"); return false; }
 
         const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
         QDir().mkpath(dir);
@@ -158,14 +184,6 @@ public:
         pw->setParams(kFx, changed);
     }
 
-    bool retarget(const QString &src) override
-    {
-        if (proc.state() != QProcess::Running || src == target || !pw->moveNode(kCapture, src.toStdString())) return false;
-        target = src;
-        route();
-        return true;
-    }
-
     // The filter process outlives a PipeWire restart, but its source doesn't.
     bool running() override
     {
@@ -183,7 +201,7 @@ public:
         if (proc.state() == QProcess::Running && pw) pw->route({}, target.toStdString(), {}, false); // apps back on the real mic first
         if (proc.state() != QProcess::NotRunning) {
             proc.terminate();
-            if (!proc.waitForFinished(1000)) proc.kill();
+            if (!proc.waitForFinished(1000)) { proc.kill(); proc.waitForFinished(1000); }
         }
         if (pw) pw->route({}, {}, {}, false);
     }
@@ -193,32 +211,27 @@ public:
 // module-null-sink + module-remap-source make "koemori_mic"; our thread moves the
 // real source's audio through MicFx into the null sink's monitor.
 class PulseBackend : public Backend {
-    static constexpr const char *kSink = "koemori_sink";
+    static constexpr const char *kInput = "Koemori input"; // our stream on the real mic
     std::thread worker;
     std::atomic<bool> streaming{false};
     std::mutex m;
     Fx pending;
     bool dirty = false;
     QString source;   // real source name we record from
-    QString wantSource;
     QStringList excluded;
-    std::function<void(double)> onOutputPeak_;
 
-    void applyRouting()
+    // Recording apps on the real source go to koemori_mic, excluded ones back (on = false:
+    // all back). Streams on other devices are left alone.
+    void applyRouting(bool on = true)
     {
-        // Move recorder apps between the real source and koemori_mic as needed.
-        const QString own = QString::number(QCoreApplication::applicationPid());
-        QList<SourceInfo> srcs = Pulse::get().sources();
-        QHash<int, QString> byIndex;
-        for (const SourceInfo &s : srcs) byIndex[s.index] = s.name;
-        const QString real = source.isEmpty() ? Pulse::get().defaultSource() : source;
-        for (const SourceOutputInfo &o : Pulse::get().sourceOutputs()) {
-            const QString app = o.props.value("application.name", o.props.value("node.name"));
-            if (o.props["application.process.id"] == own) continue;
-            const QString on = byIndex.value(int(o.source));
-            const bool skip = excluded.contains(app);
-            const QString want = (skip || on == kFx || on.isEmpty()) ? real : QString(kFx);
-            if (!on.isEmpty() && on != want) Pulse::get().moveSourceOutput(o.index, want);
+        Pulse &pulse = Pulse::get();
+        QHash<quint32, QString> names;
+        for (const SourceInfo &s : pulse.sources()) names[quint32(s.index)] = s.name;
+        for (const SourceOutputInfo &o : pulse.sourceOutputs()) {
+            const QString at = names.value(o.source);
+            if (o.ours() || (at != kFx && at != source)) continue;
+            const QString want = on && !excluded.contains(o.appName()) ? QString(kFx) : source;
+            if (at != want) pulse.moveSourceOutput(o.index, want);
         }
     }
 
@@ -226,42 +239,22 @@ class PulseBackend : public Backend {
     {
         const pa_sample_spec ss{PA_SAMPLE_FLOAT32LE, 48000, 2};
         constexpr uint32_t frames = 512, bytes = frames * 2 * sizeof(float);
-        const pa_buffer_attr attr{uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(-1), bytes};
-        MicFx fx(48000);
+        const pa_buffer_attr rec{uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(-1), bytes};
+        const pa_buffer_attr play{uint32_t(-1), bytes * 4, uint32_t(-1), uint32_t(-1), uint32_t(-1)}; // the default is up to 2 s
+        int err = 0;
+        pa_simple *in = pa_simple_new(nullptr, "Koemori Purevoice", PA_STREAM_RECORD, src.c_str(), kInput, &ss, nullptr, &rec, &err);
+        pa_simple *out = pa_simple_new(nullptr, "Koemori Purevoice", PA_STREAM_PLAYBACK, kSink, "Koemori output", &ss, nullptr, &play, &err);
+        if (!in || !out) qCWarning(lcKoemori, "PulseAudio stream failed: %s", pa_strerror(err));
+        MicFx fx(ss.rate);
         float buf[frames * 2];
-        while (streaming) {
-            QString want;
-            { std::lock_guard l(m); want = wantSource; }
-            if (want != QString::fromStdString(src)) { // retarget: reconnect below
-                src = want.toStdString();
-                break;
-            }
-            int err = 0;
-            pa_simple *in = pa_simple_new(nullptr, "Koemori Purevoice", PA_STREAM_RECORD, src.c_str(),
-                                          "Koemori input", &ss, nullptr, &attr, &err);
-            pa_simple *o = pa_simple_new(nullptr, "Koemori Purevoice", PA_STREAM_PLAYBACK, kSink,
-                                         "Koemori output", &ss, nullptr, &attr, &err);
-            if (!in || !o) { qWarning("Koemori stream failed: %s", pa_strerror(err)); std::this_thread::sleep_for(std::chrono::milliseconds(500)); continue; }
-            while (streaming && pa_simple_read(in, buf, bytes, &err) >= 0) {
-                { std::lock_guard l(m); if (dirty) { fx.set(pending); dirty = false; } }
-                fx.process(buf, long(frames));
-                if (onOutputPeak_) {
-                    double pk = 0;
-                    for (long i = 0; i < frames * 2; ++i) pk = std::max(pk, double(std::fabs(buf[i])));
-                    onOutputPeak_(pk);
-                }
-                if (pa_simple_write(o, buf, bytes, &err) < 0) break;
-            }
-            if (in) pa_simple_free(in);
-            if (o) pa_simple_free(o);
+        while (in && out && streaming && pa_simple_read(in, buf, bytes, &err) >= 0) {
+            if (std::unique_lock l(m, std::try_to_lock); l && dirty) { fx.set(pending); dirty = false; }
+            fx.process(buf, long(frames));
+            if (pa_simple_write(out, buf, bytes, &err) < 0) break;
         }
-        streaming = false;
-    }
-
-    static void unloadOurModules()
-    {
-        Pulse::get().unloadModules(QString("sink_name=") + kSink);
-        Pulse::get().unloadModules(QString("source_name=") + kFx);
+        if (in) pa_simple_free(in);
+        if (out) pa_simple_free(out);
+        streaming = false; // the controller notices and starts again
     }
 
 public:
@@ -270,9 +263,19 @@ public:
 
     bool start(const Fx &f, const QString &src) override
     {
+        // Another input while running: move our stream there, no teardown.
+        if (streaming)
+            for (const SourceOutputInfo &o : Pulse::get().sourceOutputs())
+                if (o.ours() && o.props["media.name"] == kInput) {
+                    update(f);
+                    Pulse::get().moveSourceOutput(o.index, src);
+                    source = src;
+                    applyRouting();
+                    return true;
+                }
         stop();
         unloadOurModules(); // leftovers from a crash
-        source = wantSource = src;
+        source = src;
         if (!Pulse::get().loadModule("module-null-sink", QString("sink_name=") + kSink
                                      + " sink_properties=device.description=\"Koemori\\ Purevoice\"")) return false;
         if (!Pulse::get().loadModule("module-remap-source", QString("master=") + kSink + ".monitor source_name=" + kFx
@@ -280,11 +283,7 @@ public:
             unloadOurModules();
             return false;
         }
-        {
-            std::lock_guard l(m);
-            pending = f;
-            dirty = true;
-        }
+        update(f);
         streaming = true;
         worker = std::thread(&PulseBackend::loop, this, src.toStdString());
         applyRouting();
@@ -296,13 +295,6 @@ public:
         std::lock_guard l(m);
         pending = f;
         dirty = true;
-    }
-
-    bool retarget(const QString &src) override
-    {
-        std::lock_guard l(m);
-        wantSource = src;
-        return true; // the worker notices and reconnects
     }
 
     bool running() override
@@ -319,14 +311,13 @@ public:
         if (streaming) applyRouting();
     }
 
-    void setOutputPeakCallback(std::function<void(double)> cb) override { onOutputPeak_ = std::move(cb); }
-
     void stop() override
     {
-        if (!worker.joinable()) { unloadOurModules(); return; }
+        if (!worker.joinable()) return;
         streaming = false;
+        Pulse::get().killSourceOutputs(kInput); // a mic that went silent would block the worker's read forever
         worker.join();
-        applyRouting(); // nothing left to route to koemori_mic once it is gone; move all back
+        applyRouting(false);
         unloadOurModules();
     }
 };

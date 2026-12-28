@@ -179,10 +179,20 @@ QList<SourceOutputInfo> Pulse::sourceOutputs()
     return r.value;
 }
 
-void Pulse::setDefaultSource(const QString &name)
+void Pulse::setSourceVolume(const QString &name, double percent)
 {
     Private::Lock lock(d->loop);
-    if (d->ready()) d->wait(pa_context_set_default_source(d->ctx, name.toUtf8(), Private::done, d));
+    if (!d->ready()) return;
+    struct Volume : Reply<pa_cvolume> {} r;
+    r.d = d;
+    d->wait(pa_context_get_source_info_by_name(d->ctx, name.toUtf8(), [](pa_context *, const pa_source_info *i, int end, void *u) {
+        auto *r = static_cast<Volume *>(u);
+        if (end) Private::wake(r->d);
+        else r->value = i->volume;
+    }, &r));
+    if (!pa_cvolume_valid(&r.value)) return;
+    pa_cvolume_scale(&r.value, pa_volume_t(percent / 100 * PA_VOLUME_NORM + 0.5)); // keeps the balance
+    d->wait(pa_context_set_source_volume_by_name(d->ctx, name.toUtf8(), &r.value, Private::done, d));
 }
 
 void Pulse::moveSourceOutput(quint32 index, const QString &source)
@@ -212,6 +222,15 @@ void Pulse::setSourceOutputMuted(quint32 index, bool muted)
 {
     Private::Lock lock(d->loop);
     if (d->ready()) d->wait(pa_context_set_source_output_mute(d->ctx, index, muted, Private::done, d));
+}
+
+void Pulse::killSourceOutputs(const QString &mediaName)
+{
+    for (const SourceOutputInfo &o : sourceOutputs()) {
+        if (!o.ours() || o.props["media.name"] != mediaName) continue;
+        Private::Lock lock(d->loop);
+        if (d->ready()) d->wait(pa_context_kill_source_output(d->ctx, o.index, Private::done, d));
+    }
 }
 
 bool Pulse::loadModule(const QString &name, const QString &args)

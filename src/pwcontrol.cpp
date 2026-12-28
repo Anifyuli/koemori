@@ -119,6 +119,7 @@ class Control final : public PwControl {
             pw_proxy_destroy(reinterpret_cast<pw_proxy *>(c->metadata));
             c->metadata = nullptr;
         }
+        pw_thread_loop_signal(c->loop, false);
     }
 
     static void onDone(void *data, uint32_t, int seq)
@@ -181,14 +182,17 @@ public:
 
     bool connected() const override { return alive; }
 
-    bool waitForNode(const std::string &name, int ms) override
+    bool waitForNode(const std::string &name, int ms) override { return waitFor(name, ms, true); }
+    bool waitForGone(const std::string &name, int ms) override { return waitFor(name, ms, false); }
+
+    bool waitFor(const std::string &name, int ms, bool there)
     {
         Lock lock(loop);
         timespec until;
         pw_thread_loop_get_time(loop, &until, int64_t(ms) * SPA_NSEC_PER_MSEC);
-        while (alive && find(name) == globals.end())
+        while (alive && (find(name) != globals.end()) != there)
             if (pw_thread_loop_timed_wait_full(loop, &until) != 0) break;
-        return find(name) != globals.end();
+        return (find(name) != globals.end()) == there;
     }
 
     void setParams(const std::string &name, const std::vector<std::pair<std::string, float>> &params) override

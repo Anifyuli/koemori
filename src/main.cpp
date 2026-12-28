@@ -1,4 +1,5 @@
 // Koemori Purevoice: voice effects for the microphone.
+#include "calibration.h"
 #include "apps.h"
 #include "cli.h"
 #include "controller.h"
@@ -107,26 +108,23 @@ static int run(int argc, char *argv[], QByteArray &restart, bool &hidden)
     QQuickStyle::setStyle("Material");
     QFontDatabase::addApplicationFont(":/qt/qml/Koemori/data/fonts/Roboto.ttf");
 
-    // The plugins sit next to the binary; builds without rpath export this so the
-    // linker can still find libpipewire and friends.
-    if (qEnvironmentVariableIsEmpty("LD_LIBRARY_PATH")) {
-        const QString plugins = QCoreApplication::applicationDirPath() + "/" KOEMORI_PLUGIN_RELDIR;
-        qputenv("LD_LIBRARY_PATH", (qEnvironmentVariable("LD_LIBRARY_PATH") + ":" + plugins).toUtf8());
-    }
-
     Controller ctl(true);
-    Spectrum spec;
+    Spectrum input, output; // before and after the FX
     Take take(&ctl);
+    Calibration calibration(&ctl, &input);
     Apps apps;
     Shell shell(&ctl);
     QObject::connect(&apps, &Apps::excludedChanged, &ctl, &Controller::setExcluded);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("fx"), &ctl);
-    engine.rootContext()->setContextProperty(QStringLiteral("spectrum"), &spec);
+    engine.rootContext()->setContextProperty(QStringLiteral("spectrum"), &input);
+    engine.rootContext()->setContextProperty(QStringLiteral("output"), &output);
     engine.rootContext()->setContextProperty(QStringLiteral("apps"), &apps);
     engine.rootContext()->setContextProperty(QStringLiteral("take"), &take);
+    engine.rootContext()->setContextProperty(QStringLiteral("calibration"), &calibration);
     engine.rootContext()->setContextProperty(QStringLiteral("shell"), &shell);
+    engine.addImageProvider("appicon", new AppIconProvider); // engine owns it
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);
     engine.loadFromModule("Koemori", "Main");
 
@@ -166,18 +164,12 @@ static int run(int argc, char *argv[], QByteArray &restart, bool &hidden)
         });
     });
 
-    // The level meter taps the same input the FX see; retap when source/enable changes.
-    QString specTarget = QStringLiteral("\x01");
-    bool specEnabled = !ctl.enabled();
-    const auto syncSpec = [&] {
-        const QString want = (ctl.enabled() ? QStringLiteral("koemori_mic") : ctl.source());
-        if (want == specTarget && ctl.enabled() == specEnabled) return;
-        specTarget = want;
-        specEnabled = ctl.enabled();
-        spec.setTarget(specTarget);
+    const auto listen = [&] {
+        input.setSource(ctl.deviceSource());
+        output.setSource(ctl.enabled() ? kFx : "");
     };
-    QObject::connect(&ctl, &Controller::stateChanged, &app, syncSpec);
-    syncSpec();
+    QObject::connect(&ctl, &Controller::stateChanged, &app, listen);
+    listen();
 
     QObject::connect(&shell, &Shell::restartRequested, &app, [&](bool showWin) {
         auto *w = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));

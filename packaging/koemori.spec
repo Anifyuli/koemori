@@ -1,5 +1,5 @@
 Name:           koemori
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?snap}%{?dist}
 Summary:        Voice effects for the microphone
 # Code GPL-3.0-or-later; bundled Material icons Apache-2.0, GitHub mark MIT;
@@ -12,7 +12,7 @@ BuildRequires:  cmake >= 3.21
 BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig(libpulse-simple)
 BuildRequires:  pkgconfig(libpipewire-0.3)
-BuildRequires:  cmake(Qt6Quick) >= 6.5
+BuildRequires:  cmake(Qt6Quick) >= 6.6
 BuildRequires:  cmake(Qt6QuickControls2)
 BuildRequires:  cmake(Qt6Network)
 BuildRequires:  cmake(Qt6Widgets)
@@ -32,7 +32,7 @@ Requires:       hicolor-icon-theme
 %endif
 
 %description
-Koemori Purevoice applies voice effects to your microphone: spectral noise
+Koemori Purevoice applies voice effects to your microphone: noise
 reduction, noise gate, de-esser, compressor, limiter, automatic gain control
 and gain — without equalizers. It creates a virtual microphone that recording
 apps use, keeps a preset per source, and works on PipeWire or PulseAudio.
@@ -75,6 +75,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/koemori.desktop
 %{_datadir}/fish/vendor_completions.d/koemori.fish
 
 %changelog
+* Mon Dec 28 2026 Anifyuli - 0.2.0-1
+- New Voice page with calibration and a warning when the microphone distorts;
+  settings are kept, cleaner noise reduction, steadier routing.
+
 * Mon Dec 28 2026 Anifyuli - 0.1.0-1
 - First release: voice effects for the microphone — spectral noise reduction,
   noise gate, de-esser, compressor, limiter, AGC and gain; presets per source,

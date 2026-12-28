@@ -1,19 +1,19 @@
 cmake_minimum_required(VERSION 3.21)
-project(koemori-purevoice VERSION 0.1.0 LANGUAGES CXX C)
+project(koemori-purevoice VERSION 0.2.0 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Network Widgets DBus LinguistTools)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Quick QuickControls2 Network Widgets DBus LinguistTools)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-simple)
 pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
 
-qt_standard_project_setup(REQUIRES 6.5)
+qt_standard_project_setup(REQUIRES 6.6)
 
 qt_add_executable(koemori
     src/main.cpp src/cli.cpp src/controller.cpp src/backend.cpp src/pulse.cpp
-    src/micfx.cpp src/shell.cpp src/spectrum.cpp src/apps.cpp src/take.cpp)
+    src/micfx.cpp src/shell.cpp src/spectrum.cpp src/apps.cpp src/take.cpp src/calibration.cpp)
 file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} data/icons/*.svg)
 qt_add_qml_module(koemori URI Koemori QML_FILES Main.qml
     RESOURCES data/koemori.svg data/icons/koemori-symbolic-dark.svg data/icons/koemori-symbolic-light.svg data/fonts/Roboto.ttf data/fonts/OFL.txt
@@ -23,24 +23,15 @@ qt_add_translations(koemori TS_FILES i18n/koemori_id.ts i18n/koemori_ja.ts
     i18n/koemori_zh_Hans.ts i18n/koemori_zh_Hant.ts i18n/koemori_zh_TW.ts
     LUPDATE_OPTIONS -locations none)
 include(GNUInstallDirs)
-# RNNoise (BSD) for noise suppression: prefer system lib, fallback to vendored self-contained copy.
-pkg_check_modules(RNNOISE QUIET IMPORTED_TARGET rnnoise)
-if(RNNOISE_FOUND)
-    add_library(koemori-rnnoise INTERFACE)
-    target_link_libraries(koemori-rnnoise INTERFACE PkgConfig::RNNOISE)
-    message(STATUS "RNNoise: using system library (${RNNOISE_VERSION})")
-else()
-    add_library(koemori-rnnoise STATIC
-        src/rnnoise/celt_lpc.c src/rnnoise/denoise.c src/rnnoise/kiss_fft.c
-        src/rnnoise/pitch.c src/rnnoise/rnn.c src/rnnoise/rnn_data.c)
-    target_include_directories(koemori-rnnoise PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/rnnoise)
-    target_compile_definitions(koemori-rnnoise PRIVATE -DCOMPILE_OPUS)
-    set_property(TARGET koemori-rnnoise PROPERTY POSITION_INDEPENDENT_CODE ON)
-    if(NOT MSVC)
-        target_compile_options(koemori-rnnoise PRIVATE -w)
-    endif()
-    message(STATUS "RNNoise: system library not found, using vendored self-contained copy")
-endif()
+# RNNoise (BSD) for noise suppression. Always the bundled copy: newer versions delay the
+# voice by another frame, and MicFx has to match that delay.
+add_library(koemori-rnnoise STATIC
+    src/rnnoise/celt_lpc.c src/rnnoise/denoise.c src/rnnoise/kiss_fft.c
+    src/rnnoise/pitch.c src/rnnoise/rnn.c src/rnnoise/rnn_data.c)
+target_include_directories(koemori-rnnoise PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/rnnoise)
+target_compile_definitions(koemori-rnnoise PRIVATE COMPILE_OPUS)
+target_compile_options(koemori-rnnoise PRIVATE -w)
+set_target_properties(koemori-rnnoise PROPERTIES POSITION_INDEPENDENT_CODE ON C_VISIBILITY_PRESET hidden)
 
 # LADSPA plugin (the whole voice-FX chain), loaded by the PipeWire filter-chain. The app finds it next to
 # itself (build dir) or at this path relative to its own (install, AppImage).
@@ -74,6 +65,8 @@ add_executable(dsp_test tests/dsp_tests.cpp src/micfx.cpp)
 target_link_libraries(dsp_test PRIVATE koemori-rnnoise m)
 target_compile_options(dsp_test PRIVATE -UNDEBUG) # the test is asserts: keep them in Release builds too
 add_test(NAME dsp_test COMMAND dsp_test)
+add_test(NAME integration COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration.sh $<TARGET_FILE:koemori>)
+set_tests_properties(integration PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 find_program(APPSTREAMCLI appstreamcli)
 if(APPSTREAMCLI)
     add_test(NAME metainfo COMMAND ${APPSTREAMCLI} validate --no-net ${CMAKE_CURRENT_SOURCE_DIR}/data/io.github.anifyuli.koemori.metainfo.xml)

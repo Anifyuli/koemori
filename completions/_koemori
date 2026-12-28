@@ -1,7 +1,7 @@
 #compdef koemori
 _koemori() {
     local -a cmds files
-    cmds=(status on off config devices presets 'load:<preset>' 'save:<name>' delete rename import export backup restore undo redo quit help)
+    cmds=(status on off config set devices presets 'load:<preset>' 'save:<name>' delete rename note pin unpin import export backup restore undo redo quit help)
     _arguments -C \
         '1: :->cmd' \
         '*: :->args'

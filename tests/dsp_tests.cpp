@@ -1,9 +1,11 @@
 // DSP tests for the voice-FX chain (MicFx), assert-based like suzune's eq_test.
 #include "../src/micfx.h"
+#include "../src/tune.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <random>
 #include <vector>
 #include <algorithm>
 
@@ -143,8 +145,7 @@ int main()
         std::vector<float> b(2 * N); fill(b, 0.2, 440);
         const auto a = run(f, b, N, 512);
         const auto c = run(f, b, N, 128);
-        // NR hop boundaries differ with chunk size; energy must still match.
-        assert(near(tailRms(a, N / 2) / tailRms(c, N / 2), 1.0, 0.15));
+        for (size_t i = 0; i < a.size(); ++i) assert(std::fabs(a[i] - c[i]) < 1e-6);
     }
 
     { // Variable block sizes with NR on must never underrun to zero clicks.
@@ -167,12 +168,116 @@ int main()
         }
     }
 
+    { // The untouched and the cleaned part of the noise reducer line up: same delay, as reported.
+        std::vector<float> b(2 * N);
+        double ph = 0;
+        for (long i = 0; i < N; ++i) { // a gliding, syllable-like voice
+            const double t = i / 48000.0;
+            ph += 2 * M_PI * (130 + 25 * std::sin(2 * M_PI * 0.7 * t)) / 48000;
+            double s = 0;
+            for (int h = 1; h < 30; ++h) s += std::sin(h * ph) / h;
+            b[2 * i] = b[2 * i + 1] = float(0.1 * s * std::max(0.0, std::sin(2 * M_PI * 3 * t)));
+        }
+        const auto lag = [&](const std::vector<float> &o) {
+            int at = 0;
+            double best = -1;
+            for (int l = 0; l < 2000; ++l) {
+                double c = 0;
+                for (long i = N / 2; i < N; ++i) c += double(b[2 * (i - l)]) * o[2 * i];
+                if (c > best) { best = c; at = l; }
+            }
+            return at;
+        };
+        Fx f; f.limiter = false; f.noiseReduction = true;
+        for (double amount : {0.0, 1.0}) {
+            f.nrAmount = amount;
+            MicFx fx(48000); fx.set(f);
+            assert(std::abs(lag(run(f, b, N)) - fx.latencyFrames()) <= 2);
+        }
+    }
+
+    { // The gate opens in time for the start of a word.
+        Fx f; f.limiter = false; f.gate = true; f.gateDb = -50;
+        std::vector<float> b(2 * N); fill(b, 0.1, 440);
+        for (long i = 0; i < N; ++i) b[i] *= 0.001f; // first half: near silence
+        const auto out = run(f, b, N);
+        double pk = 0;
+        for (long i = N / 2 + 480; i < N / 2 + 960; ++i) pk = std::max(pk, double(std::fabs(out[2 * i])));
+        assert(pk > 0.08); // within 2 dB, 10-20 ms in
+    }
+
+    { // The limiter leaves alone what the compressor already brought under the ceiling.
+        Fx f; f.limiter = false; f.compressor = true; f.compDb = -24; f.compRatio = 4;
+        std::vector<float> b(2 * N); fill(b, 0.9, 440);
+        const double without = tailRms(run(f, b, N), N / 2);
+        f.limiter = true; f.limiterDb = -6;
+        assert(near(tailRms(run(f, b, N), N / 2) / without, 1.0, 0.01));
+    }
+
+    { // The AGC doesn't pull up the room in a pause.
+        Fx f; f.limiter = false; f.agc = true; f.agcDb = -18;
+        std::vector<float> b(2 * 5 * N); fill(b, 0.1, 440);
+        for (size_t i = 2 * N; i < b.size(); ++i) b[i] *= 0.005f; // -66 dBFS after 1 s
+        const auto out = run(f, b, 5 * N);
+        assert(tailRms(out, 4 * N) / tailRms(b, 4 * N) < 3);
+    }
+
+    { // Turning the noise reducer off and on never replays old audio.
+        Fx f; f.limiter = false; f.noiseReduction = true; f.nrAmount = 0.5;
+        MicFx fx(48000); fx.set(f);
+        std::vector<float> b(2 * 4800); fill(b, 0.5, 440);
+        fx.process(b.data(), 4800);
+        Fx off = f; off.noiseReduction = false;
+        fx.set(off); fx.set(f);
+        std::vector<float> z(2 * 4800, 0.0f);
+        fx.process(z.data(), 4800);
+        for (float v : z) assert(std::fabs(v) < 0.01); // only the tail of RNNoise's own high-pass
+    }
+
     { // Limiter off leaves a hot signal below 0 dBFS completely un-ducked.
         Fx f; f.limiter = false; f.limiterDb = -12;
         std::vector<float> b(2 * N); fill(b, 0.9, 440);
         const auto out = run(f, b, N);
         assert(near(tailRms(out, N / 2), tailRms(b, N / 2), 0.005));
     }
+
+    // Calibration: whatever the microphone, the voice ends up at a good level and pauses quiet.
+    for (const auto [voiceDb, roomDb] : {std::pair{-40.0, -75.0}, {-12.0, -60.0}, {-3.0, -40.0}, {-30.0, -50.0}, {-34.0, -90.0}}) {
+        std::vector<float> b(2 * 8 * N), noise(b.size());
+        std::minstd_rand rng;
+        double fan = 0; // low-pitched like a real room: RNNoise hardly touches loud flat noise
+        for (size_t i = 0; i < noise.size(); i += 2) {
+            fan += 0.05 * (std::uniform_real_distribution<>(-1, 1)(rng) - fan);
+            noise[i] = noise[i + 1] = float(std::pow(10, roomDb / 20) * 3 * fan);
+        }
+        for (long i = 0; i < 8 * N; ++i) { // from 3 s on: buzzing "syllables", four a second
+            const double t = double(i) / N;
+            double v = 0;
+            for (int h = 1; h < 20; ++h) v += std::sin(2 * M_PI * 150 * h * t) / h;
+            v *= t < 3 ? 0 : std::pow(10, voiceDb / 20) / 1.9 * std::pow(std::fabs(std::sin(4 * M_PI * t)), 2);
+            for (int c = 0; c < 2; ++c) b[2 * i + c] = float(v) + noise[2 * i + c];
+        }
+        const auto blocks = [&](const std::vector<float> &s, double from, double to) {
+            std::vector<double> out;
+            for (long i = long(from * N); i + 1024 <= long(to * N); i += 1024) {
+                double p = 0;
+                for (long k = 2 * i; k < 2 * (i + 1024); ++k) p = std::max(p, double(std::fabs(s[k])));
+                out.push_back(20 * std::log10(p + 1e-5));
+            }
+            return out;
+        };
+        const double room = levelOf(blocks(b, 0.5, 3), 0.9), voice = levelOf(blocks(b, 3.5, 8), 0.9);
+        assert(heardVoice(room, voice));
+        const Fx f = tune(Fx{}, room, voice);
+        const auto out = run(f, b, 8 * N);
+        const double outRoom = levelOf(blocks(out, 1.5, 3), 0.9), outVoice = levelOf(blocks(out, 4.5, 8), 0.9);
+        std::printf("calibrate: room %.0f voice %.0f -> gain %.1f nr %.2f gate %.0f agc %d -> room %.0f voice %.0f\n",
+                    room, voice, f.gainDb, f.nrAmount, f.gateDb, f.agc, outRoom, outVoice);
+        assert(outVoice > -24 && outVoice < -6);
+        assert(outVoice - outRoom > voice - room);
+        assert(f.gateDb < voice + f.gainDb - 15);
+    }
+    assert(!heardVoice(-50, -45) && !heardVoice(-90, -70));
 
     std::printf("dsp_test: all assertions passed\n");
     return 0;

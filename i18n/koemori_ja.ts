@@ -2,6 +2,49 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ja_JP">
 <context>
+    <name>Controller</name>
+    <message>
+        <source>No change: the voice as it is</source>
+        <translation>変更なし：ありのままの声</translation>
+    </message>
+    <message>
+        <source>Hiss and hum down, voice forward</source>
+        <translation>ノイズやハム音を抑え、声を前に</translation>
+    </message>
+    <message>
+        <source>Clear for teaching: steady, low noise, easy to hear</source>
+        <translation>授業向け：安定して雑音が少なく聞き取りやすい</translation>
+    </message>
+    <message>
+        <source>Meeting/call: natural, denoised, stable level</source>
+        <translation>会議・通話：自然で雑音が少なく音量も安定</translation>
+    </message>
+    <message>
+        <source>Recording: clean detail, gentle control</source>
+        <translation>録音：クリアな細部と穏やかな調整</translation>
+    </message>
+    <message>
+        <source>Broadcast voice: denoised, even, close</source>
+        <translation>放送向けの声：雑音が少なく均一で近い</translation>
+    </message>
+    <message>
+        <source>Chat voice: gated, present, never clipping</source>
+        <translation>チャット向け：ゲート付きで前に出て、音割れなし</translation>
+    </message>
+    <message>
+        <source>For noisy rooms: strongest cleanup first</source>
+        <translation>騒がしい部屋向け：最も強力なノイズ除去</translation>
+    </message>
+    <message>
+        <source>Whisper to shout stays even</source>
+        <translation>ささやきから大声まで均一に</translation>
+    </message>
+    <message>
+        <source>Gentle glue for soft-spoken moments</source>
+        <translation>穏やかな話し声をやさしくまとめる</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>NR</source>
@@ -34,26 +77,6 @@
     <message>
         <source>Thy voice, most finely wrought</source>
         <translation>その声、最も繊細に整えて</translation>
-    </message>
-    <message>
-        <source>For ears that catch each whispered word</source>
-        <translation>ささやきの一つひとつまで届ける耳へ</translation>
-    </message>
-    <message>
-        <source>To every microphone, a most agreeable tone</source>
-        <translation>あらゆるマイクに、心地よい響きを</translation>
-    </message>
-    <message>
-        <source>Each syllable attended with the utmost care</source>
-        <translation>一音一音、心を込めて整えます</translation>
-    </message>
-    <message>
-        <source>Hiss most subdued, silence most profound, I daresay</source>
-        <translation>サーッというノイズを抑え、深い静けさを</translation>
-    </message>
-    <message>
-        <source>Come, lend thine ear to a gentler voice</source>
-        <translation>より穏やかで澄んだ声に耳を傾けて</translation>
     </message>
     <message>
         <source>A most harmonious contrivance, upon my word</source>
@@ -156,14 +179,6 @@
         <translation>比較</translation>
     </message>
     <message>
-        <source>Level</source>
-        <translation>レベル</translation>
-    </message>
-    <message>
-        <source>Peak level in dBFS. Red means it clipped.</source>
-        <translation>dBFS のピークレベル。赤はクリッピングを示します。</translation>
-    </message>
-    <message>
         <source>Clip</source>
         <translation>クリップ</translation>
     </message>
@@ -172,24 +187,12 @@
         <translation>%1 dB</translation>
     </message>
     <message>
-        <source>Hit 0 dBFS and may clip: lower Gain or turn on Limiter.</source>
-        <translation>0 dBFS に達し、音割れする恐れがあります。ゲインを下げるかリミッターを有効にしてください。</translation>
-    </message>
-    <message>
-        <source>Voice effects</source>
-        <translation>音声エフェクト</translation>
-    </message>
-    <message>
         <source>Undo (Ctrl+Z)</source>
         <translation>元に戻す（Ctrl+Z）</translation>
     </message>
     <message>
         <source>Redo (Ctrl+Shift+Z)</source>
         <translation>やり直す（Ctrl+Shift+Z）</translation>
-    </message>
-    <message>
-        <source>Muted</source>
-        <translation>ミュート中</translation>
     </message>
     <message>
         <source>Mute</source>
@@ -276,10 +279,6 @@
         <translation>このしきい値より小さい音をミュートします</translation>
     </message>
     <message>
-        <source>Raw microphone peak level before effects.</source>
-        <translation>エフェクト前の生マイクのピークレベル。</translation>
-    </message>
-    <message>
         <source>De-esser</source>
         <translation>ディエッサー</translation>
     </message>
@@ -300,28 +299,8 @@
         <translation>大きなピークで音割れしないための安全上限</translation>
     </message>
     <message>
-        <source>Output</source>
-        <translation>出力</translation>
-    </message>
-    <message>
-        <source>Processed peak level after the effects chain.</source>
-        <translation>エフェクト処理後のピークレベル。</translation>
-    </message>
-    <message>
-        <source>Pick a preset or toggle an effect above. Click a knob to select it, then drag or scroll (Ctrl = fine). Switch to Advanced for the compressor.</source>
-        <translation>プリセットを選ぶか、上のエフェクトを切り替えてください。ノブをクリックして選択し、ドラッグまたはスクロールで調整します（Ctrl で微調整）。コンプレッサーは「詳細」に切り替えてください。</translation>
-    </message>
-    <message>
         <source>Gain &amp; Limiter</source>
         <translation>ゲイン・リミッター</translation>
-    </message>
-    <message>
-        <source>In</source>
-        <translation>入力</translation>
-    </message>
-    <message>
-        <source>Out</source>
-        <translation>出力</translation>
     </message>
     <message>
         <source>Noise cleanup</source>
@@ -520,6 +499,126 @@
         <translation>マイク</translation>
     </message>
     <message>
+        <source>That every whispered word be plainly heard</source>
+        <translation>ささやく一言まで、はっきりと届くように</translation>
+    </message>
+    <message>
+        <source>To each listener, a most agreeable voice</source>
+        <translation>聴くすべての人へ、心地よい声を</translation>
+    </message>
+    <message>
+        <source>Each syllable attended to with the utmost care</source>
+        <translation>一音一音、心を込めて整えます</translation>
+    </message>
+    <message>
+        <source>Hiss most subdued, diction most distinct, I daresay</source>
+        <translation>ノイズは静まり、言葉はいっそう明瞭に</translation>
+    </message>
+    <message>
+        <source>Pray, speak freely, and be most clearly heard</source>
+        <translation>どうぞ心のままに、その声は澄んで届きます</translation>
+    </message>
+    <message>
+        <source>What the microphone picks up. Loud words should land in the marked zone.</source>
+        <translation>マイクが拾う音。大きめの声が目印の範囲に入るのが理想です。</translation>
+    </message>
+    <message>
+        <source>To apps</source>
+        <translation>アプリへ</translation>
+    </message>
+    <message>
+        <source>What recording apps get, after the effects.</source>
+        <translation>エフェクト後に録音アプリへ届く音。</translation>
+    </message>
+    <message>
+        <source>No microphone found: plug one in.</source>
+        <translation>マイクが見つかりません。接続してください。</translation>
+    </message>
+    <message>
+        <source>Too loud: the microphone distorts before any effect can help. Turn its volume down.</source>
+        <translation>大きすぎます：エフェクトの前にマイクで音割れしています。マイクの音量を下げてください。</translation>
+    </message>
+    <message>
+        <source>Muted: apps hear silence.</source>
+        <translation>ミュート中：アプリには無音が届きます。</translation>
+    </message>
+    <message>
+        <source>Say something to check your level.</source>
+        <translation>何か話して音量を確認してください。</translation>
+    </message>
+    <message>
+        <source>A bit quiet: come closer, or raise the microphone&apos;s volume.</source>
+        <translation>少し小さめです：近づくか、マイクの音量を上げてください。</translation>
+    </message>
+    <message>
+        <source>Nearly too loud: turn the microphone down a little.</source>
+        <translation>大きすぎる手前です：マイクの音量を少し下げてください。</translation>
+    </message>
+    <message>
+        <source>Good level.</source>
+        <translation>ちょうどよい音量です。</translation>
+    </message>
+    <message>
+        <source>Lower mic volume</source>
+        <translation>マイクの音量を下げる</translation>
+    </message>
+    <message>
+        <source>Turn the microphone itself down by 12 dB</source>
+        <translation>マイク自体の音量を 12 dB 下げます</translation>
+    </message>
+    <message>
+        <source>Could not change the microphone&apos;s volume</source>
+        <translation>マイクの音量を変更できませんでした</translation>
+    </message>
+    <message>
+        <source>Calibration</source>
+        <translation>キャリブレーション</translation>
+    </message>
+    <message>
+        <source>Stay silent: listening to the room…</source>
+        <translation>静かにしてください：部屋の音を聞いています…</translation>
+    </message>
+    <message>
+        <source>Now speak as you normally do…</source>
+        <translation>では、普段どおりに話してください…</translation>
+    </message>
+    <message>
+        <source>Fits the effects to your voice and room, in about 10 seconds.</source>
+        <translation>約10秒で、声と部屋に合わせてエフェクトを調整します。</translation>
+    </message>
+    <message>
+        <source>Calibrate</source>
+        <translation>調整する</translation>
+    </message>
+    <message>
+        <source>Sets gain, noise reduction, gate, auto gain and compressor. Ctrl+Z brings the old ones back.</source>
+        <translation>ゲイン、ノイズ低減、ゲート、オートゲイン、コンプレッサーを設定します。Ctrl+Z で元に戻せます。</translation>
+    </message>
+    <message>
+        <source>My voice</source>
+        <translation>マイボイス</translation>
+    </message>
+    <message>
+        <source>Calibrated. Save it as a preset to keep it.</source>
+        <translation>調整しました。プリセットとして保存できます。</translation>
+    </message>
+    <message>
+        <source>Too loud: lower the microphone&apos;s volume, then calibrate again.</source>
+        <translation>大きすぎます：マイクの音量を下げて、もう一度調整してください。</translation>
+    </message>
+    <message>
+        <source>Could not tell your voice from the room. Come closer or find a quieter spot, then try again.</source>
+        <translation>声と部屋の音を区別できませんでした。マイクに近づくか静かな場所で、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The microphone stopped or changed. Try again.</source>
+        <translation>マイクが停止したか切り替わりました。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Click a knob to select it, then drag or scroll (Ctrl = fine).</source>
+        <translation>ノブをクリックして選択し、ドラッグまたはスクロール（Ctrl で微調整）。</translation>
+    </message>
+    <message>
         <source>Enable voice effects</source>
         <translation>音声エフェクトを有効にする</translation>
     </message>
@@ -550,6 +649,14 @@
     <message>
         <source>Silences the processed output without turning off the chain.</source>
         <translation>エフェクトチェーンをオフにせずに出力を無音にします。</translation>
+    </message>
+    <message>
+        <source>Show Koemori devices</source>
+        <translation>Koemori のデバイスを表示</translation>
+    </message>
+    <message>
+        <source>Show internal Koemori nodes (capture/monitor) in the input list.</source>
+        <translation>Koemori の内部ノード（キャプチャ／モニター）を入力一覧に表示します。</translation>
     </message>
     <message>
         <source>Appearance</source>
@@ -996,6 +1103,10 @@
         <translation>このウィンドウを閉じます</translation>
     </message>
     <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
         <source>Delete this preset?</source>
         <translation>このプリセットを削除しますか？</translation>
     </message>
@@ -1099,22 +1210,6 @@
         <translation>終了</translation>
     </message>
     <message>
-        <source>FX: on</source>
-        <translation>FX: オン</translation>
-    </message>
-    <message>
-        <source>FX: off</source>
-        <translation>FX: オフ</translation>
-    </message>
-    <message>
-        <source>Click to turn the FX off</source>
-        <translation>クリックして FX をオフ</translation>
-    </message>
-    <message>
-        <source>Click to turn the FX on</source>
-        <translation>クリックして FX をオン</translation>
-    </message>
-    <message>
         <source>Mute: on</source>
         <translation>ミュート: オン</translation>
     </message>
@@ -1131,8 +1226,28 @@
         <translation>クリックしてミュート</translation>
     </message>
     <message>
-        <source> (off)</source>
-        <translation>（オフ）</translation>
+        <source>Bypass</source>
+        <translation>バイパス</translation>
+    </message>
+    <message>
+        <source>Bypass: on</source>
+        <translation>バイパス：オン</translation>
+    </message>
+    <message>
+        <source>Bypass effects (send raw mic)</source>
+        <translation>エフェクトをバイパス（マイクの音をそのまま送る）</translation>
+    </message>
+    <message>
+        <source>Turn effects back on</source>
+        <translation>エフェクトを再びオンにする</translation>
+    </message>
+    <message>
+        <source> (bypassed)</source>
+        <translation>（バイパス中）</translation>
+    </message>
+    <message>
+        <source> (muted)</source>
+        <translation>（ミュート中）</translation>
     </message>
     <message>
         <source>Start Koemori on login</source>

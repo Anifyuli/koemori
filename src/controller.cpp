@@ -1,29 +1,32 @@
 #include "controller.h"
 #include <QCoreApplication>
 #include "pulse.h"
+#include "shell.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
 #include <algorithm>
+#include <cmath>
 
 // Built-in voice presets. Values map onto the Fx fields; see fxFromMap().
 struct Builtin { const char *name; const char *hint; Fx fx; };
 static const QList<Builtin> kBuiltins = {
-    {"Natural", "No change: the voice as it is", {}},
-    {"Clean Voice", "Hiss and hum down, voice forward", {.gainDb = 0, .agc = false, .agcDb = -20, .noiseReduction = true, .nrAmount = 0.45, .gate = true, .gateDb = -52, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Mengajar", "Clear for teaching: steady, low noise, easy to hear", {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.55, .gate = true, .gateDb = -50, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 3.5, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Rapat", "Meeting/call: natural, denoised, stable level", {.agc = true, .agcDb = -19, .noiseReduction = true, .nrAmount = 0.50, .gate = true, .gateDb = -50, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -22, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Rekaman", "Recording: clean detail, gentle control", {.noiseReduction = true, .nrAmount = 0.35, .gate = true, .gateDb = -56, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -24, .compRatio = 2.5, .compAttackMs = 18, .compReleaseMs = 220, .limiter = true, .limiterDb = -1}},
-    {"Podcast", "Broadcast voice: denoised, even, close", {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.60, .gate = true, .gateDb = -48, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 4, .compAttackMs = 12, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
-    {"Gaming", "Chat voice: gated, present, never clipping", {.noiseReduction = true, .nrAmount = 0.30, .gate = true, .gateDb = -48, .compressor = true, .compDb = -20, .compRatio = 3, .compAttackMs = 10, .compReleaseMs = 140, .limiter = true, .limiterDb = -1}},
-    {"Quiet Room", "For noisy rooms: strongest cleanup first", {.noiseReduction = true, .nrAmount = 0.75, .gate = true, .gateDb = -45, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Loud & Clear", "Whisper to shout stays even", {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.25, .gate = true, .gateDb = -54, .compressor = true, .compDb = -20, .compRatio = 3.5, .compAttackMs = 10, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
-    {"Soft & Warm", "Gentle glue for soft-spoken moments", {.noiseReduction = true, .nrAmount = 0.20, .gate = true, .gateDb = -58, .compressor = true, .compDb = -28, .compRatio = 2, .compAttackMs = 25, .compReleaseMs = 250, .limiter = true, .limiterDb = -2}},
+    {"Natural", QT_TRANSLATE_NOOP("Controller", "No change: the voice as it is"), {}},
+    {"Clean Voice", QT_TRANSLATE_NOOP("Controller", "Hiss and hum down, voice forward"), {.gainDb = 0, .agc = false, .agcDb = -20, .noiseReduction = true, .nrAmount = 0.45, .gate = true, .gateDb = -52, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {"Mengajar", QT_TRANSLATE_NOOP("Controller", "Clear for teaching: steady, low noise, easy to hear"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.55, .gate = true, .gateDb = -50, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 3.5, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {"Rapat", QT_TRANSLATE_NOOP("Controller", "Meeting/call: natural, denoised, stable level"), {.agc = true, .agcDb = -19, .noiseReduction = true, .nrAmount = 0.50, .gate = true, .gateDb = -50, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -22, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {"Rekaman", QT_TRANSLATE_NOOP("Controller", "Recording: clean detail, gentle control"), {.noiseReduction = true, .nrAmount = 0.35, .gate = true, .gateDb = -56, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -24, .compRatio = 2.5, .compAttackMs = 18, .compReleaseMs = 220, .limiter = true, .limiterDb = -1}},
+    {"Podcast", QT_TRANSLATE_NOOP("Controller", "Broadcast voice: denoised, even, close"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.60, .gate = true, .gateDb = -48, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 4, .compAttackMs = 12, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
+    {"Gaming", QT_TRANSLATE_NOOP("Controller", "Chat voice: gated, present, never clipping"), {.noiseReduction = true, .nrAmount = 0.30, .gate = true, .gateDb = -48, .compressor = true, .compDb = -20, .compRatio = 3, .compAttackMs = 10, .compReleaseMs = 140, .limiter = true, .limiterDb = -1}},
+    {"Quiet Room", QT_TRANSLATE_NOOP("Controller", "For noisy rooms: strongest cleanup first"), {.noiseReduction = true, .nrAmount = 0.75, .gate = true, .gateDb = -45, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {"Loud & Clear", QT_TRANSLATE_NOOP("Controller", "Whisper to shout stays even"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.25, .gate = true, .gateDb = -54, .compressor = true, .compDb = -20, .compRatio = 3.5, .compAttackMs = 10, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
+    {"Soft & Warm", QT_TRANSLATE_NOOP("Controller", "Gentle glue for soft-spoken moments"), {.noiseReduction = true, .nrAmount = 0.20, .gate = true, .gateDb = -58, .compressor = true, .compDb = -28, .compRatio = 2, .compAttackMs = 25, .compReleaseMs = 250, .limiter = true, .limiterDb = -2}},
 };
 
 static QString presetDir()
@@ -42,7 +45,8 @@ static bool save(const QString &path, const QByteArray &data)
     return f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.commit();
 }
 
-// The QVariantMap <-> Fx mapping; keys are the QML/CLI names.
+// The QVariantMap <-> Fx mapping; keys are the QML/CLI names. Mute is not in it: it
+// belongs to the moment, and no preset, undo or other input may open a muted mic.
 static QVariantMap fxToMap(const Fx &f)
 {
     return {{"gainDb", f.gainDb}, {"agc", f.agc}, {"agcDb", f.agcDb},
@@ -51,24 +55,27 @@ static QVariantMap fxToMap(const Fx &f)
             {"deess", f.deesser}, {"deessDb", f.deessDb},
             {"comp", f.compressor}, {"compDb", f.compDb}, {"compRatio", f.compRatio},
             {"compAtk", f.compAttackMs}, {"compRel", f.compReleaseMs},
-            {"limiter", f.limiter}, {"limiterDb", f.limiterDb},
-            {"mute", f.mute}};
+            {"limiter", f.limiter}, {"limiterDb", f.limiterDb}};
 }
 
 static Fx fxFromMap(const QVariantMap &m)
 {
     Fx f;
-    auto d = [&](const char *k, double v) { return m.value(k, v).toDouble(); };
+    // Files and the CLI can hold anything; same limits as the plugin's ports.
+    auto d = [&](const char *k, double v, double lo, double hi) {
+        bool ok = false;
+        const double x = m.value(k, v).toDouble(&ok);
+        return ok && std::isfinite(x) ? std::clamp(x, lo, hi) : v;
+    };
     auto b = [&](const char *k, bool v) { return m.value(k, v).toBool(); };
-    f.gainDb = d("gainDb", f.gainDb); f.agc = b("agc", f.agc); f.agcDb = d("agcDb", f.agcDb);
-    f.noiseReduction = b("nr", f.noiseReduction); f.nrAmount = d("nrAmount", f.nrAmount);
-    f.gate = b("gate", f.gate); f.gateDb = d("gateDb", f.gateDb);
-    f.deesser = b("deess", f.deesser); f.deessDb = d("deessDb", f.deessDb);
-    f.compressor = b("comp", f.compressor); f.compDb = d("compDb", f.compDb);
-    f.compRatio = d("compRatio", f.compRatio); f.compAttackMs = d("compAtk", f.compAttackMs);
-    f.compReleaseMs = d("compRel", f.compReleaseMs);
-    f.limiter = b("limiter", f.limiter); f.limiterDb = d("limiterDb", f.limiterDb);
-    f.mute = b("mute", f.mute);
+    f.gainDb = d("gainDb", f.gainDb, -24, 24); f.agc = b("agc", f.agc); f.agcDb = d("agcDb", f.agcDb, -50, -6);
+    f.noiseReduction = b("nr", f.noiseReduction); f.nrAmount = d("nrAmount", f.nrAmount, 0, 1);
+    f.gate = b("gate", f.gate); f.gateDb = d("gateDb", f.gateDb, -90, -20);
+    f.deesser = b("deess", f.deesser); f.deessDb = d("deessDb", f.deessDb, -60, -10);
+    f.compressor = b("comp", f.compressor); f.compDb = d("compDb", f.compDb, -60, 0);
+    f.compRatio = d("compRatio", f.compRatio, 1, 20); f.compAttackMs = d("compAtk", f.compAttackMs, 1, 200);
+    f.compReleaseMs = d("compRel", f.compReleaseMs, 10, 1000);
+    f.limiter = b("limiter", f.limiter); f.limiterDb = d("limiterDb", f.limiterDb, -12, 0);
     return f;
 }
 
@@ -82,6 +89,7 @@ static const Builtin *builtin(const QString &name)
 static QVariantMap readPreset(const QString &name, bool &ok)
 {
     ok = false;
+    if (!usableName(name)) return {};
     QFile f(presetDir() + "/" + name + ".json");
     if (!f.open(QIODevice::ReadOnly)) return {};
     const auto o = QJsonDocument::fromJson(f.readAll()).object();
@@ -90,16 +98,20 @@ static QVariantMap readPreset(const QString &name, bool &ok)
     return o.toVariantMap();
 }
 
+static QString groupOf(const QVariantMap &dev) { return "sources/" + dev.value("key").toString().replace('/', '_'); }
+static QStringList excludedApps() { return QSettings().value("excluded").toStringList(); }
+
 Controller::Controller(bool live, QObject *parent)
     : QObject(parent), backend_(makeBackend()), live_(live)
 {
-    backend_->setOutputPeakCallback([this](double p) { setOutputPeak(p); });
+    // Edits closer together than this are one undo step (a drag, a scroll).
     burst_.setSingleShot(true);
     burst_.setInterval(700);
     connect(&burst_, &QTimer::timeout, this, [this] { settled_ = snapshot(); });
 
     QDir().mkpath(presetDir());
     refreshDevices();
+    muted_ = QSettings().value("muted").toBool();
     QVariantMap dev = findDevice(wantedSource());
     if (dev.isEmpty() && !devices_.isEmpty()) dev = devices_.first().toMap();
     if (!dev.isEmpty()) setDevice(dev);
@@ -113,22 +125,16 @@ Controller::Controller(bool live, QObject *parent)
     debounce_.setInterval(10);
     connect(&debounce_, &QTimer::timeout, this, [this] { if (enabled_) backend_->update(dsp()); });
 
-    poll_.setSingleShot(false);
-    poll_.setInterval(2000);
-    debounce_sources_.setSingleShot(true);
-    debounce_sources_.setInterval(250);
-    connect(&Pulse::get(), &Pulse::sourcesChanged, this, [this] {
-        debounce_sources_.start();
-        poll_.start(); // pull up sources and the default soon
-    });
-    connect(&debounce_sources_, &QTimer::timeout, this, [this] { poll(); });
-    connect(&Pulse::get(), &Pulse::sourceOutputsChanged, this, [this](bool) {
-        // New recorder apps get routed (or let go) without waiting for a change.
-        if (enabled_) backend_->setExcluded(QSettings().value("excluded").toStringList());
-    });
-    setExcluded(QSettings().value("excluded").toStringList());
+    // Follow inputs coming and going and the default changing. A burst of sound server
+    // events is one check.
+    poll_.setSingleShot(true);
+    poll_.setInterval(20);
     connect(&poll_, &QTimer::timeout, this, &Controller::poll);
-    poll_.start();
+    connect(&Pulse::get(), &Pulse::sourcesChanged, this, &Controller::sourcesChanged);
+    connect(&Pulse::get(), &Pulse::sourceOutputsChanged, this, [this] {
+        if (enabled_) backend_->setExcluded(excludedApps()); // new recording apps get routed
+    });
+    backend_->setExcluded(excludedApps());
 
     calm_.setSingleShot(true);
     calm_.setInterval(30000);
@@ -138,7 +144,7 @@ Controller::Controller(bool live, QObject *parent)
     revive();
 }
 
-Controller::~Controller() = default;
+Controller::~Controller() = default; // backend dtor removes the virtual microphone
 
 static QString displayLabel(QString label, const QString &name)
 {
@@ -184,7 +190,7 @@ void Controller::refreshDevices()
         if (s.props["device.bus"] == "bluetooth" || s.props["device.api"] == "bluez5") kind = "Bluetooth";
         else if (s.props["device.bus"] == "usb") kind = "USB";
         const QString label = displayLabel(s.description.isEmpty() ? s.name : s.description, s.name);
-        l << QVariantMap{{"key", s.name}, {"source", s.name}, {"node", node},
+        l << QVariantMap{{"key", s.name}, {"source", s.name},
                          {"label", label}, {"kind", kind}};
     }
     if (l != devices_) {
@@ -195,38 +201,38 @@ void Controller::refreshDevices()
 
 QString Controller::wantedSource() const
 {
-    const QString chosen = QSettings().value("source").toString(); // manual choice in Settings
+    const QString chosen = source(); // manual choice in Settings
     if (!chosen.isEmpty() && !findDevice(chosen).isEmpty()) return chosen;
-    return Pulse::get().defaultSource(); // "" in settings = follow the default
+    const QString def = Pulse::get().defaultSource();
+    // Koemori itself as the default is fine for apps, but not an input for it.
+    return def.isEmpty() || def == kFx ? deviceSource() : def;
 }
 
 QString Controller::source() const { return QSettings().value("source").toString(); }
+
 void Controller::setSource(const QString &name)
 {
     if (name == source()) return;
     QSettings().setValue("source", name);
-    checkpoint();
-    refreshDevices();
-    setDevice(findDevice(wantedSource()));
     emit stateChanged();
+    if (live_) poll();
+    else if (const QVariantMap dev = findDevice(wantedSource()); !dev.isEmpty() && dev["key"] != device_["key"]) setDevice(dev);
 }
 
 void Controller::sourcesChanged()
 {
-    debounce_sources_.start();
+    if (live_ && !poll_.isActive()) poll_.start();
 }
 
 void Controller::setDevice(const QVariantMap &dev)
 {
-    if (dev == device_) return;
-    saveSourceState(device_.value("key").toString());
+    const bool other = dev["source"] != device_["source"];
     device_ = dev;
-    loadSourceState(dev.value("key").toString());
-    if (enabled_ && live_) {
-        if (!startFx()) revive();
-    }
-    emit stateChanged();
+    loadState();
+    resetHistory();
     emit valuesChanged();
+    emit stateChanged();
+    if (live_ && enabled_ && other) startFx(); // poll() retries if it fails
 }
 
 QVariantMap Controller::findDevice(const QString &name) const
@@ -236,174 +242,223 @@ QVariantMap Controller::findDevice(const QString &name) const
     return {};
 }
 
-QString Controller::nodeName(const QVariantMap &dev) const
+// Every input keeps its own sound: saved on each change, so nothing depends on a clean exit.
+void Controller::saveState() const
 {
-    const QString n = dev.value("node").toString();
-    return n.isEmpty() ? dev.value("source").toString() : n;
-}
-
-void Controller::saveSourceState(const QString &key) const
-{
-    if (key.isEmpty() || !live_) return;
+    if (device_.isEmpty()) return;
     QSettings s;
-    s.beginGroup("sources/" + key);
+    s.beginGroup(groupOf(device_));
+    s.setValue("label", device_["label"]);
     s.setValue("preset", preset_);
+    s.setValue("modified", modified_);
     s.setValue("fx", fxToMap(cur_));
-    s.endGroup();
 }
 
-void Controller::loadSourceState(const QString &key)
+void Controller::loadState()
 {
     QSettings s;
-    s.beginGroup("sources/" + key);
-    const QString p = s.value("preset").toString();
-    const QVariantMap m = s.value("fx").toMap();
-    s.endGroup();
-    QVariantMap pm;
-    if (!p.isEmpty()) {
-        if (const Builtin *b = builtin(p)) pm = {{"fx", fxToMap(b->fx)}};
-        else { bool ok = false; pm = readPreset(p, ok); }
-    }
-    if (!p.isEmpty() && !pm.isEmpty()) {
-        preset_ = p;
-        cur_ = fxFromMap(pm.value("fx").toMap());
-        modified_ = !m.isEmpty() && fxToMap(cur_) != m;
-        if (!m.isEmpty()) { cur_ = fxFromMap(m); modified_ = true; } // per-source tweaks win
-        return;
-    }
-    if (!m.isEmpty()) { cur_ = fxFromMap(m); preset_ = "Natural"; modified_ = true; return; }
-    preset_ = "Natural";
-    cur_ = fxFromMap({});
-    modified_ = false;
+    s.beginGroup(groupOf(device_));
+    preset_ = s.value("preset", "Natural").toString();
+    modified_ = s.value("modified").toBool();
+    cur_ = fxFromMap(s.value("fx").toMap());
 }
 
 void Controller::poll()
 {
     refreshDevices();
-    const QString want = wantedSource();
-    const QString cur = device_.value("key").toString();
-    if (want != cur) {
-        QVariantMap dev = findDevice(want);
+    QVariantMap dev = findDevice(wantedSource());
+    if (dev.isEmpty()) {
+        // Our input vanished (Bluetooth off, USB unplugged): take the next one, if any.
+        if (!device_.isEmpty()) qCDebug(lcKoemori).noquote() << "input gone:" << deviceSource();
+        dev = findDevice(Pulse::get().defaultSource());
         if (dev.isEmpty() && !devices_.isEmpty()) dev = devices_.first().toMap();
-        if (!dev.isEmpty()) setDevice(dev);
+        if (dev.isEmpty()) {
+            backend_->stop();
+            device_.clear();
+            emit stateChanged();
+            return;
+        }
     }
-    if (enabled_ && live_ && !backend_->running()) revive();
+    if (dev["key"] != device_["key"]) setDevice(dev);
+    revive();
 }
 
+// On, but not running: the sound server restarted, or the filter process died. Gives up
+// after a few tries in a row, so a broken setup isn't restarted forever; the setting stays
+// on for the next launch.
 void Controller::revive()
 {
-    if (!enabled_ || !live_ || device_.isEmpty()) return;
-    if (tries_ < 5) { // sound server may still be starting (login)
-        if (startFx()) { tries_ = 0; calm_.start(); }
-        else { ++tries_; QTimer::singleShot(1500, this, &Controller::revive); }
+    if (!live_ || !enabled_ || device_.isEmpty() || backend_->running()) return;
+    if (++tries_ > 5) {
+        qCWarning(lcKoemori, "the effects keep stopping: giving up until they are turned on again");
+        backend_->stop();
+        enabled_ = false;
+    } else {
+        calm_.start();
+        if (!startFx()) QTimer::singleShot(1000, this, &Controller::sourcesChanged);
     }
+    emit stateChanged();
 }
 
 bool Controller::startFx()
 {
-    if (device_.isEmpty()) return false;
-    const QString src = nodeName(device_);
-    if (src.isEmpty()) return false;
-    return backend_->start(dsp(), src);
-}
-
-void Controller::settingChanged()
-{
-    saveState();
-    emit stateChanged();
+    // We came up before the sound server did, and it turns out to be PipeWire.
+    if (!backend_->running() && backend_->name() != "PipeWire" && Pulse::get().isPipeWire()) {
+        backend_ = makeBackend();
+        backend_->setExcluded(excludedApps());
+    }
+    const bool ok = backend_->start(dsp(), deviceSource());
+    qCDebug(lcKoemori).noquote() << "effects" << (ok ? "running through" : "FAILED to start through") << backend_->name() << "from" << deviceSource();
+    return ok;
 }
 
 void Controller::touched()
 {
+    if (!burst_.isActive()) { // first edit of a burst: what came before is the undo step
+        undo_ << settled_;
+        if (undo_.size() > 100) undo_.removeFirst();
+        redo_.clear();
+        emit historyChanged();
+    }
+    burst_.start();
     modified_ = true;
-    settle();
-    emit stateChanged();
+    changed();
 }
 
-void Controller::saveState() const
+// The sound is another one: keep it, show it, play it.
+void Controller::changed()
 {
-    QSettings s;
-    s.setValue("enabled", enabled_);
-    s.setValue("preset", preset_);
-    s.setValue("fx", fxToMap(cur_));
-    s.setValue("source", source());
+    saveState();
+    emit valuesChanged();
+    emit stateChanged();
+    if (live_) debounce_.start();
 }
 
 void Controller::setEnabled(bool on)
 {
     if (on == enabled_) return;
-    checkpoint();
     enabled_ = on;
-    if (on) {
-        if (!startFx()) revive();
-    } else {
-        backend_->stop();
+    QSettings().setValue("enabled", on);
+    if (live_) {
+        tries_ = 0;
+        if (on) revive(); // without an input: as soon as one appears
+        else backend_->stop();
     }
-    settingChanged();
+    emit stateChanged();
 }
-
-bool Controller::muted() const { return cur_.mute; }
 
 void Controller::setMuted(bool on)
 {
-    if (on == cur_.mute) return;
-    QVariantMap m = fxToMap(cur_);
-    m["mute"] = on;
-    cur_ = fxFromMap(m);
-    touched();
-    if (enabled_ && live_) debounce_.start();
+    if (on == muted_) return;
+    muted_ = on;
+    QSettings().setValue("muted", on);
+    if (live_ && enabled_) backend_->update(dsp()); // at once
     emit valuesChanged();
-    settingChanged();
+    emit stateChanged();
 }
 
-QVariantMap Controller::fxMap() const { return fxToMap(cur_); }
+Fx Controller::dsp() const
+{
+    Fx f = cur_;
+    f.mute = muted_;
+    return f;
+}
+
+bool Controller::lowerInputVolume()
+{
+    for (const SourceInfo &s : Pulse::get().sources())
+        if (s.name == deviceSource()) { // 12 dB down: the percent is a cubic scale
+            Pulse::get().setSourceVolume(s.name, s.volume * std::pow(10, -12 / 60.0));
+            return true;
+        }
+    return false;
+}
+
+QVariantMap Controller::fxMap() const
+{
+    QVariantMap m = fxToMap(cur_);
+    m["mute"] = muted_;
+    return m;
+}
 
 bool Controller::setFx(const QString &key, const QVariant &value)
 {
-    QVariantMap m = fxToMap(cur_);
+    QVariantMap m = fxMap();
     if (!m.contains(key)) return false;
-    m[key] = value;
-    cur_ = fxFromMap(m);
+    bool number = false;
+    value.toDouble(&number);
+    const bool isBool = value.typeId() == QMetaType::Bool;
+    if (m[key].typeId() == QMetaType::Bool ? !number : isBool || !number) return false; // toDouble() takes a bool too
+    if (key == "mute") { setMuted(value.toBool()); return true; }
+    m[key] = m[key].typeId() == QMetaType::Bool ? QVariant(value.toBool()) : value;
+    const Fx next = fxFromMap(m);
+    if (fxToMap(next) == fxToMap(cur_)) return true;
+    cur_ = next;
     touched();
-    if (enabled_ && live_) debounce_.start();
-    emit valuesChanged();
     return true;
 }
 
-void Controller::settle() { burst_.start(); }
-void Controller::checkpoint() { settled_ = snapshot(); }
-void Controller::resetHistory() { undo_.clear(); redo_.clear(); emit historyChanged(); }
+void Controller::setSound(const Fx &f)
+{
+    checkpoint();
+    cur_ = f;
+    modified_ = true;
+    settled_ = snapshot();
+    changed();
+}
+
+void Controller::settle()
+{
+    if (burst_.isActive()) { burst_.stop(); settled_ = snapshot(); }
+}
+
+void Controller::checkpoint()
+{
+    settle();
+    undo_ << snapshot();
+    if (undo_.size() > 100) undo_.removeFirst();
+    redo_.clear();
+    emit historyChanged();
+}
 
 void Controller::restore(const Snapshot &s)
 {
     cur_ = s.sound;
     preset_ = s.preset;
     modified_ = s.modified;
-    if (enabled_ && live_) backend_->update(dsp());
-    emit stateChanged();
-    emit valuesChanged();
-    emit presetsChanged();
+    settled_ = s;
+    changed();
+    emit historyChanged();
+}
+
+void Controller::resetHistory()
+{
+    burst_.stop();
+    undo_.clear();
+    redo_.clear();
+    settled_ = snapshot();
+    emit historyChanged();
 }
 
 bool Controller::undo()
 {
+    settle();
     if (undo_.isEmpty()) return false;
     redo_ << snapshot();
     restore(undo_.takeLast());
-    emit historyChanged();
     return true;
 }
 
 bool Controller::redo()
 {
+    settle();
     if (redo_.isEmpty()) return false;
     undo_ << snapshot();
     restore(redo_.takeLast());
-    emit historyChanged();
     return true;
 }
 
-bool Controller::neverUsed() const { return !QSettings().value("enabledEver").toBool(); }
+bool Controller::neverUsed() const { return !QSettings().contains("enabled"); }
 
 QStringList Controller::presets() const
 {
@@ -425,61 +480,63 @@ QVariantMap Controller::presetFx(const QString &name) const
 
 bool Controller::loadPreset(const QString &name)
 {
-    Fx f;
-    if (const Builtin *b = builtin(name)) f = b->fx;
-    else {
-        bool ok = false;
-        const QVariantMap m = readPreset(name, ok);
-        if (!ok) return false;
-        f = fxFromMap(m.value("fx").toMap());
-    }
+    if (!presets().contains(name)) return false;
+    const Fx f = fxFromMap(presetFx(name));
     checkpoint();
-    undo_ << settled_; // the preset switch itself is undoable
-    redo_.clear();
     cur_ = f;
     preset_ = name;
     modified_ = false;
     settled_ = snapshot();
-    if (enabled_ && live_) backend_->update(dsp());
-    emit stateChanged();
-    emit valuesChanged();
-    emit historyChanged();
+    changed();
     return true;
 }
 
-bool Controller::savePreset(const QString &name)
+bool Controller::savePreset(const QString &raw)
 {
+    const QString name = raw.trimmed();
     if (!usableName(name) || builtin(name)) return false;
-    const QJsonObject o{{"name", name}, {"fx", QJsonObject::fromVariantMap(fxToMap(cur_))}};
-    // Keep an existing note when re-saving under the same name.
-    bool ok = false;
-    if (const QVariantMap old = readPreset(name, ok); ok && old.contains("note")) {
-        QJsonObject keep = QJsonObject::fromVariantMap(old);
-        keep.insert("fx", QJsonObject::fromVariantMap(fxToMap(cur_)));
-        return save(presetDir() + "/" + name + ".json", QJsonDocument(keep).toJson());
-    }
-    return save(presetDir() + "/" + name + ".json", QJsonDocument(o).toJson());
+    QJsonObject o{{"name", name}, {"fx", QJsonObject::fromVariantMap(fxToMap(cur_))}};
+    if (const QString note = presetHint(name); !note.isEmpty()) o["note"] = note; // saving over a preset keeps it
+    if (!save(presetDir() + "/" + name + ".json", QJsonDocument(o).toJson())) return false;
+    preset_ = name;
+    modified_ = false;
+    saveState();
+    emit presetsChanged();
+    emit stateChanged();
+    return true;
 }
 
 bool Controller::deletePreset(const QString &name)
 {
-    if (builtin(name) || !usableName(name)) return false;
-    QFile::remove(presetDir() + "/" + name + ".json");
-    emit presetsChanged();
+    if (builtin(name) || !usableName(name) || !QFile::remove(presetDir() + "/" + name + ".json")) return false;
+    setPinned(name, false); // also emits presetsChanged
+    if (preset_ == name) { // keep the sound, just detach it from the deleted preset
+        modified_ = true;
+        saveState();
+        emit stateChanged();
+    }
     return true;
 }
 
-bool Controller::renamePreset(const QString &from, const QString &to)
+// Pins, inputs and the undo history know presets by name: they follow the new one.
+bool Controller::renamePreset(const QString &from, const QString &raw)
 {
-    if (!usableName(to) || builtin(to) || builtin(from) || presets().contains(to) && to != from) return false;
-    if (to.size() > 60) return false;
-    bool ok = false;
-    QVariantMap m = readPreset(from, ok);
-    if (!ok) return false;
-    m["name"] = to;
-    QFile::remove(presetDir() + "/" + from + ".json");
-    if (!save(presetDir() + "/" + to + ".json", QJsonDocument(QJsonObject::fromVariantMap(m)).toJson())) return false;
-    if (preset_ == from) { preset_ = to; saveState(); }
+    const QString to = raw.trimmed();
+    if (builtin(from) || !usableName(from) || builtin(to) || !usableName(to) || to.size() > 60) return false;
+    if (!QFile::rename(presetDir() + "/" + from + ".json", presetDir() + "/" + to + ".json")) return false; // never overwrites
+    QSettings s;
+    QStringList pins = pinned();
+    pins.replaceInStrings(QRegularExpression("^" + QRegularExpression::escape(from) + "$"), to);
+    s.setValue("pinned", pins);
+    s.beginGroup("sources");
+    for (const QString &g : s.childGroups())
+        if (s.value(g + "/preset").toString() == from) s.setValue(g + "/preset", to);
+    s.endGroup();
+    const auto follow = [&](QString &name) { if (name == from) name = to; };
+    follow(preset_);
+    follow(settled_.preset);
+    for (Snapshot &x : undo_) follow(x.preset);
+    for (Snapshot &x : redo_) follow(x.preset);
     emit presetsChanged();
     emit stateChanged();
     return true;
@@ -487,12 +544,11 @@ bool Controller::renamePreset(const QString &from, const QString &to)
 
 bool Controller::isBuiltin(const QString &name) const { return builtin(name) != nullptr; }
 
-QString Controller::presetHint(const QString &name, bool) const
+QString Controller::presetHint(const QString &name, bool translated) const
 {
-    if (const Builtin *b = builtin(name)) return QString::fromUtf8(b->hint);
+    if (const Builtin *b = builtin(name)) return translated ? tr(b->hint) : QString::fromUtf8(b->hint);
     bool ok = false;
-    const QVariantMap m = readPreset(name, ok);
-    return ok ? m.value("note").toString() : QString();
+    return readPreset(name, ok).value("note").toString();
 }
 
 bool Controller::setPresetNote(const QString &name, const QString &note)
@@ -501,9 +557,7 @@ bool Controller::setPresetNote(const QString &name, const QString &note)
     bool ok = false;
     QVariantMap m = readPreset(name, ok);
     if (!ok) return false;
-    QString n = note.trimmed();
-    if (n.size() > 120) n = n.left(120);
-    m["note"] = n;
+    m["note"] = note.simplified().left(120);
     const bool saved = save(presetDir() + "/" + name + ".json", QJsonDocument(QJsonObject::fromVariantMap(m)).toJson());
     if (saved) emit presetsChanged();
     return saved;
@@ -518,95 +572,108 @@ void Controller::setPinned(const QString &name, bool pin)
     emit presetsChanged();
 }
 
-QStringList Controller::pinned() const { return QSettings().value("pinned").toStringList(); }
+QStringList Controller::pinned() const
+{
+    QStringList l = QSettings().value("pinned").toStringList();
+    const QStringList all = presets();
+    l.removeIf([&](const QString &n) { return !all.contains(n); }); // deleted meanwhile
+    return l;
+}
 
 bool Controller::importFile(const QUrl &url)
 {
     QFile f(url.toLocalFile());
     if (!f.open(QIODevice::ReadOnly)) return false;
-    const auto o = QJsonDocument::fromJson(f.readAll()).object();
-    const QVariantMap m = o.value("fx").toObject().toVariantMap();
-    if (m.isEmpty()) return false;
-    cur_ = fxFromMap(m);
-    preset_ = o.value("name").toString().isEmpty() ? "Imported" : o["name"].toString();
-    modified_ = true;
+    const QJsonObject o = QJsonDocument::fromJson(f.read(1 << 20)).object();
+    if (o["fx"].toObject().isEmpty()) return false;
+    QString base = o["name"].toString().trimmed().left(50);
+    if (!usableName(base)) base = QFileInfo(f).completeBaseName().left(50);
+    if (!usableName(base)) return false;
+    QString name = base;
+    for (int i = 2; presets().contains(name); ++i) name = QString("%1 (%2)").arg(base).arg(i); // never over another one
+    cur_ = fxFromMap(o["fx"].toObject().toVariantMap());
     touched();
-    if (enabled_ && live_) backend_->update(dsp());
-    emit valuesChanged();
+    if (!savePreset(name)) return false;
+    if (o.contains("note")) setPresetNote(name, o["note"].toString());
     return true;
 }
 
 bool Controller::exportFile(const QUrl &url) const
 {
-    const QJsonObject o{{"name", preset_}, {"fx", QJsonObject::fromVariantMap(fxToMap(cur_))}};
-    QFile f(url.toLocalFile());
-    return f.open(QIODevice::WriteOnly) && f.write(QJsonDocument(o).toJson()) > 0;
+    QJsonObject o{{"name", preset_}, {"fx", QJsonObject::fromVariantMap(fxToMap(cur_))}};
+    if (const QString note = presetHint(preset_, false); !builtin(preset_) && !note.isEmpty()) o["note"] = note;
+    return save(url.toLocalFile(), QJsonDocument(o).toJson());
 }
 
-bool Controller::backup(const QUrl &url) const
+QString Controller::beforeRestore()
 {
-    // One JSON file: settings + every user preset.
-    QJsonObject presets;
-    QDir d(presetDir());
-    for (const QFileInfo &fi : d.entryInfoList({"*.json"}, QDir::Files)) {
-        QFile f(fi.absoluteFilePath());
-        if (f.open(QIODevice::ReadOnly)) presets[fi.completeBaseName()] = QJsonDocument::fromJson(f.readAll()).object();
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/before-restore.json";
+}
+
+bool Controller::backup(const QUrl &url) const // settings and every user preset, in one file
+{
+    const QSettings s;
+    QJsonObject settings, own;
+    for (const QString &k : s.allKeys())
+        if (const auto v = QJsonValue::fromVariant(s.value(k)); !v.isNull()) settings[k] = v;
+    for (const QString &name : presets()) {
+        if (builtin(name)) continue;
+        QFile f(presetDir() + "/" + name + ".json");
+        if (!f.open(QIODevice::ReadOnly)) return false;
+        own[name] = QJsonDocument::fromJson(f.readAll()).object();
     }
-    const QJsonObject o{{"app", "koemori"}, {"version", 1}, {"settings", QJsonObject::fromVariantMap(QSettings().value("").toMap())},
-                        {"presets", presets}};
-    QFile f(url.toLocalFile());
-    return f.open(QIODevice::WriteOnly) && f.write(QJsonDocument(o).toJson()) > 0;
+    const QJsonObject all{{"app", "koemori"}, {"version", 1}, {"autostart", Shell::autostartOn()}, {"settings", settings}, {"presets", own}};
+    return save(url.toLocalFile(), QJsonDocument(all).toJson());
 }
 
 bool Controller::restoreBackup(const QUrl &url)
 {
     QFile f(url.toLocalFile());
     if (!f.open(QIODevice::ReadOnly)) return false;
-    const auto o = QJsonDocument::fromJson(f.readAll()).object();
-    if (o.value("app").toString() != "koemori" || !o.contains("settings")) return false;
-    // Presets first: a bad write must not half-restore.
-    const auto ps = o["presets"].toObject();
-    for (auto it = ps.begin(); it != ps.end(); ++it)
-        if (usableName(it.key())) save(presetDir() + "/" + it.key() + ".json", QJsonDocument(it.value().toObject()).toJson());
-    QSettings s;
-    s.clear();
-    for (auto it = o["settings"].toObject().begin(); it != o["settings"].toObject().end(); ++it) {
-        if (it.key().contains('/')) continue; // only plain keys; groups are rebuilt below
-        s.setValue(it.key(), it.value().toVariant());
-    }
-    // Groups (sources/...) arrive flattened with '/' — write them too.
-    for (auto it = o["settings"].toObject().begin(); it != o["settings"].toObject().end(); ++it)
-        if (it.key().contains('/')) s.setValue(it.key(), it.value().toVariant());
-    restored_ = true;
-    return true;
-}
+    const QJsonObject all = QJsonDocument::fromJson(f.read(32 << 20)).object();
+    if (all["app"].toString() != "koemori" || !all["settings"].isObject() || !all["presets"].isObject()) return false;
+    const QJsonObject settings = all["settings"].toObject(), own = all["presets"].toObject();
+    for (auto it = own.begin(); it != own.end(); ++it) // names become file names
+        if (!usableName(it.key()) || builtin(it.key()) || !it->toObject().contains("fx")) return false;
 
-QString Controller::beforeRestore() { return QCoreApplication::applicationFilePath(); }
+    if (!backup(QUrl::fromLocalFile(beforeRestore()))) return false;
+    for (auto it = own.begin(); it != own.end(); ++it)
+        if (!save(presetDir() + "/" + it.key() + ".json", QJsonDocument(it->toObject()).toJson())) return false;
+    QSettings s;
+    if (!settings.isEmpty()) s.clear(); // 0.1.0 wrote backups without the settings: keep ours then
+    for (auto it = settings.begin(); it != settings.end(); ++it)
+        s.setValue(it.key(), it->isArray() ? QVariant(it->toVariant().toStringList()) : it->toVariant());
+    s.setValue("restored", true);
+    s.sync();
+    if (all["autostart"].isBool() && all["autostart"].toBool() != Shell::autostartOn()) Shell::writeAutostart(all["autostart"].toBool());
+    return s.status() == QSettings::NoError;
+}
 
 bool Controller::takeRestored()
 {
-    const bool r = restored_;
-    restored_ = false;
-    return r;
+    QSettings s;
+    const bool yes = s.value("restored").toBool();
+    s.remove("restored");
+    return yes;
 }
 
 void Controller::setExcluded(const QStringList &apps)
 {
     QSettings().setValue("excluded", apps);
-    if (enabled_ && live_) backend_->setExcluded(apps);
+    backend_->setExcluded(apps);
 }
 
 QString Controller::status() const
 {
     return QStringLiteral("%1\nSource: %2\nPreset: %3%4\nBackend: %5")
-        .arg(enabled_ ? "on" : "off", deviceLabel().isEmpty() ? "(none)" : deviceLabel(), preset_,
-             modified_ ? " (modified)" : QString(), backend_->name());
+        .arg(enabled_ ? QStringLiteral("on") : QStringLiteral("off"), deviceLabel().isEmpty() ? "(none)" : deviceLabel(), preset_,
+             modified_ ? " (modified)" : QString(), backend_->name() + (muted_ ? "\nMicrophone: muted" : ""));
 }
 
 QString Controller::config() const
 {
     QStringList l;
-    const QVariantMap m = fxToMap(cur_);
+    const QVariantMap m = fxMap();
     for (auto it = m.begin(); it != m.end(); ++it)
         l << QStringLiteral("%1 = %2").arg(it.key(), it.value().toString());
     l << QStringLiteral("source = %1").arg(source().isEmpty() ? QStringLiteral("(automatic)") : source());
