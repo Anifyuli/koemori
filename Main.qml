@@ -1050,13 +1050,12 @@ ApplicationWindow {
         Binding { target: toggle.indicator; property: "color"; value: win.m3.surfaceContainerHighest; when: !toggle.checked && toggle.enabled }
     }
 
-    // Horizontal peak meter, -60 to 0 dBFS; `goal` marks where a voice should peak.
+    // Horizontal peak meter, -60 to 0 dBFS: amber above -6, red when it is about to clip.
     component LevelBar: RowLayout {
         id: bar
         property string label
         property real level: 0 // linear peak, 0..1
         property bool clipped: false
-        property bool goal: false
         property string tip
         readonly property real db: win.toDbfs(level)
         function at(v) { return Math.max(0, Math.min(1, 1 + v / 60)) }
@@ -1076,18 +1075,13 @@ ApplicationWindow {
             radius: height / 2
             color: win.m3.surfaceContainerHighest
             Rectangle {
-                visible: bar.goal
-                x: parent.width * bar.at(-24)
-                width: parent.width * (bar.at(-6) - bar.at(-24))
-                height: parent.height
-                color: win.alpha(win.m3.primary, 0.22)
-            }
-            Rectangle {
                 width: bar.level > 0.001 ? Math.max(height, parent.width * bar.at(bar.db)) : 0
                 height: parent.height
                 radius: height / 2
-                color: bar.clipped ? win.m3.error : win.m3.primary
+                color: bar.clipped || bar.db > -0.5 ? win.m3.error
+                     : bar.db > -6 ? (win.dark ? "#FFB951" : "#B26A00") : win.m3.primary
                 Behavior on width { NumberAnimation { duration: 50 } }
+                Behavior on color { ColorAnimation { duration: 150 } }
             }
         }
         Label {
@@ -1153,8 +1147,7 @@ ApplicationWindow {
                         label: qsTr("Microphone")
                         level: spectrum.peak
                         clipped: spectrum.clipped
-                        goal: true
-                        tip: qsTr("What the microphone picks up. Loud words should land in the marked zone.")
+                        tip: qsTr("What the microphone picks up. Loud words should peak between -24 and -6 dB.")
                     }
                     LevelBar {
                         Layout.fillWidth: true
@@ -1177,7 +1170,7 @@ ApplicationWindow {
                         : fx.muted ? qsTr("Muted: apps hear silence.")
                         : mic.loudestDb < -55 ? qsTr("Say something to check your level.")
                         : mic.loudestDb < -32 ? qsTr("A bit quiet: come closer, or raise the microphone's volume.")
-                        : mic.loudestDb > -4 ? qsTr("Nearly too loud: turn the microphone down a little.")
+                        : mic.loudestDb > -6 ? qsTr("Nearly too loud: turn the microphone down a little.")
                         : qsTr("Good level.")
                 }
                 ActionButton {

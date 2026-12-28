@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The level meters change colour with the level: amber when loud, red when about to clip.
+  They replace the stripe in the microphone's meter.
+
 ## 0.2.0 — 2026-12-28
 
 - Settings are kept: every change is saved at once, for the input in use. Before, they

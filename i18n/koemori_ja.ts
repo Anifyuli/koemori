@@ -383,6 +383,10 @@
         <translation>消去</translation>
     </message>
     <message>
+        <source>What the microphone picks up. Loud words should peak between -24 and -6 dB.</source>
+        <translation>マイクが拾う音。大きめの声のピークが -24～-6 dB に収まるのが理想です。</translation>
+    </message>
+    <message>
         <source>Discard the recorded clip</source>
         <translation>録音したクリップを破棄</translation>
     </message>
@@ -517,10 +521,6 @@
     <message>
         <source>Pray, speak freely, and be most clearly heard</source>
         <translation>どうぞ心のままに、その声は澄んで届きます</translation>
-    </message>
-    <message>
-        <source>What the microphone picks up. Loud words should land in the marked zone.</source>
-        <translation>マイクが拾う音。大きめの声が目印の範囲に入るのが理想です。</translation>
     </message>
     <message>
         <source>To apps</source>

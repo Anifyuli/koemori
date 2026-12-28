@@ -383,6 +383,10 @@
         <translation>清除</translation>
     </message>
     <message>
+        <source>What the microphone picks up. Loud words should peak between -24 and -6 dB.</source>
+        <translation>麥克風拾取的聲音。較大的說話聲峰值應在 -24 到 -6 dB 之間。</translation>
+    </message>
+    <message>
         <source>Discard the recorded clip</source>
         <translation>捨棄錄製的片段</translation>
     </message>
@@ -517,10 +521,6 @@
     <message>
         <source>Pray, speak freely, and be most clearly heard</source>
         <translation>請暢所欲言，聲聲清晰入耳</translation>
-    </message>
-    <message>
-        <source>What the microphone picks up. Loud words should land in the marked zone.</source>
-        <translation>麥克風拾取的聲音。較大的說話聲應落在標記區域內。</translation>
     </message>
     <message>
         <source>To apps</source>

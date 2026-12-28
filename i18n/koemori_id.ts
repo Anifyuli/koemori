@@ -383,6 +383,10 @@
         <translation>Hapus</translation>
     </message>
     <message>
+        <source>What the microphone picks up. Loud words should peak between -24 and -6 dB.</source>
+        <translation>Yang ditangkap mikrofon. Kata yang keras sebaiknya memuncak di antara -24 dan -6 dB.</translation>
+    </message>
+    <message>
         <source>Discard the recorded clip</source>
         <translation>Buang klip yang direkam</translation>
     </message>
@@ -517,10 +521,6 @@
     <message>
         <source>Pray, speak freely, and be most clearly heard</source>
         <translation>Silakan bicara leluasa, niscaya terdengar jernih</translation>
-    </message>
-    <message>
-        <source>What the microphone picks up. Loud words should land in the marked zone.</source>
-        <translation>Yang ditangkap mikrofon. Kata yang keras sebaiknya jatuh di zona bertanda.</translation>
     </message>
     <message>
         <source>To apps</source>

@@ -139,8 +139,8 @@ little more latency); the PipeWire engine needs the other packages.
 Do this first: a microphone that is too loud distorts in the sound card, before Koemori
 or any other program gets to hear it, and nothing can repair that. On many laptops 100 %
 is far too much, because it includes up to 60 dB of analog boost. Speak as loudly as you
-ever will and watch the *Microphone* meter: the peaks should land in the marked zone. If
-it says *Clip*, use *Lower mic volume*.
+ever will and watch the *Microphone* meter: the peaks should land between -24 and -6 dB,
+before the bar turns amber. If it says *Clip*, use *Lower mic volume*.
 
 Then press *Calibrate* on the Voice page: stay silent for three seconds, speak for five,
 and gain, noise reduction, gate, auto gain and compressor are set for your voice and
