@@ -3,6 +3,7 @@
   <id>io.github.anifyuli.koemori</id>
   <name>Koemori Purevoice</name>
   <summary>Voice effects for the microphone</summary>
+  <icon type="stock">koemori</icon>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.anifyuli">
@@ -10,7 +11,9 @@
   </developer>
   <description>
     <p>Koemori Purevoice applies voice effects to your microphone: spectral noise reduction, noise gate, de-esser, compressor, limiter, automatic gain control and gain — without equalizers.</p>
-    <p>It creates a virtual microphone that recording apps use, follows the default input automatically, keeps a preset per source, and works on PipeWire or PulseAudio.</p>
+    <p>This is the developer's own FlatPark package: it unpacks the official AppImage unmodified. In the sandbox it uses the PulseAudio engine (through pipewire-pulse on PipeWire systems). It asks for access to all devices and the sound server, because PipeWire only lets a sandboxed app move other apps' streams onto the virtual microphone with that access; it opens no camera or USB device and has no network access.</p>
+    <p>It creates a virtual microphone that recording apps use, follows the default input automatically, keeps a preset per source, and works on PipeWire (via libpipewire) or PulseAudio (via libpulse).</p>
+    <p>Command line: <code>flatpak run io.github.anifyuli.koemori help</code></p>
   </description>
   <launchable type="desktop-id">io.github.anifyuli.koemori.desktop</launchable>
   <url type="homepage">https://github.com/Anifyuli/koemori</url>
@@ -27,7 +30,7 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.1.0" date="2026-10-25">
+    <release version="0.1.0" date="2026-12-28">
       <description><p>First release: voice FX chain, presets, per-source memory, recording-app routing, tray, CLI, i18n.</p></description>
     </release>
   </releases>

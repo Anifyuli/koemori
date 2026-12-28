@@ -1,5 +1,17 @@
 # Koemori Purevoice
 
+<p align="center">
+  <a href="https://github.com/Anifyuli/koemori/releases/download/v0.1.0/Koemori_Purevoice-0.1.0-x86_64.AppImage">
+    <img src="data/koemori.png" alt="Koemori Purevoice" width="128" height="128">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Anifyuli/koemori/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Anifyuli/koemori"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/Anifyuli/koemori"></a>
+  <a href="https://github.com/Anifyuli/koemori/actions/workflows/appimage.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/Anifyuli/koemori/appimage.yml?branch=master"></a>
+</p>
+
 Voice effects for the microphone — noise reduction, noise gate, de-esser,
 compressor, limiter, automatic gain control and gain. No equalizers; pure
 voice cleanup for calls, streams and recordings.
@@ -7,6 +19,8 @@ voice cleanup for calls, streams and recordings.
 Koemori creates a virtual microphone (`Koemori Purevoice`) that recording apps
 use instead of the real input. It follows the default source automatically,
 keeps a preset per source, and routes individual apps around the FX when needed.
+
+![Koemori Voice page](data/screenshots/voice.png)
 
 ## Effects
 
@@ -47,7 +61,7 @@ koemori --help
   `koemori-pipewire.so` module moves every `Stream/Input/Audio` from the real
   source onto the virtual one (except apps you bypass). Controls go through
   the `koemori_ladspa_control` metadata.
-- **PulseAudio fallback** (and pipewire-pulse): `module-null-sink` +
+- **PulseAudio fallback** (and pipewire-pulse): `module-null-sink` + 
   `module-remap-source` create the virtual source; a worker thread pipes the
   real source through the same DSP (`MicFx`) into the sink monitor.
 - **DSP**: one LADSPA plugin (`koemori-fx.so`) implements the whole chain

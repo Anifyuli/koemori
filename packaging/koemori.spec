@@ -37,6 +37,9 @@ reduction, noise gate, de-esser, compressor, limiter, automatic gain control
 and gain — without equalizers. It creates a virtual microphone that recording
 apps use, keeps a preset per source, and works on PipeWire or PulseAudio.
 
+Run `koemori` to open the window, `koemori status` for the current state, or
+`koemori --help` for the full command list.
+
 %prep
 %autosetup -n %{name}-%{version}
 

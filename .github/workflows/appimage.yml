@@ -79,6 +79,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Koemori Purevoice ${{ github.ref_name }}
+          body: |
+            ![Koemori Purevoice](https://raw.githubusercontent.com/Anifyuli/koemori/master/data/koemori.png)
+
+            Voice effects for the microphone — noise reduction, noise gate, de-esser, compressor, limiter, AGC and gain.
           files: "Koemori_Purevoice-*.AppImage"
 
   flatpak:
