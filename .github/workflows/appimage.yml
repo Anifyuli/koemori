@@ -82,7 +82,7 @@ jobs:
           files: "Koemori_Purevoice-*.AppImage"
 
   flatpak:
-    # Only a download next to FlatPark's: a failure here doesn't hold back the release.
+    # Experimental: a failure here doesn't hold back the release.
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
@@ -96,7 +96,7 @@ jobs:
             packaging/flatpak/io.github.anifyuli.koemori.yml
           version="${GITHUB_REF_NAME#v}"
           [ "$GITHUB_REF_TYPE" = tag ] || version="$(git rev-parse --short HEAD)"
-          flatpak build-bundle flatpak-repo "Koemori_Purevoice-$version-x86_64.flatpak" io.github.anifyuli.koemori \
+          flatpak build-bundle flatpak-repo "Koemori_Purevoice-$version-x86_64-experimental.flatpak" io.github.anifyuli.koemori \
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
       - uses: actions/upload-artifact@v4
         with:
