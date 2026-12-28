@@ -258,7 +258,7 @@ ApplicationWindow {
                     Layout.alignment: Qt.AlignVCenter
                 }
                 Label {
-                    text: fx.preset + (fx.modified ? qsTr(" (modified)") : "")
+                    text: fx.presetTitle(fx.preset) + (fx.modified ? qsTr(" (modified)") : "")
                     font.pixelSize: win.sp(14)
                     font.weight: Font.Medium
                     color: win.m3.surfaceInk
@@ -1315,7 +1315,7 @@ ApplicationWindow {
                 text: qsTr("Reset")
                 enabled: fx.modified
                 onClicked: fx.loadPreset(fx.preset)
-                tip: qsTr("Undo your changes: back to \"%1\" as saved").arg(fx.preset)
+                tip: qsTr("Undo your changes: back to \"%1\" as saved").arg(fx.presetTitle(fx.preset))
             }
         }
 
@@ -1656,11 +1656,11 @@ ApplicationWindow {
                             rightPadding: builtin ? win.sp(48) + 4 : win.sp(84) + 4
                             focusPolicy: Qt.StrongFocus
                             onClicked: fx.loadPreset(modelData)
-                            Accessible.name: modelData
+                            Accessible.name: title.text
                             Accessible.description: about.text
                             ToolTip.visible: hovered && (title.truncated || about.truncated)
                             ToolTip.delay: win.tipDelay
-                            ToolTip.text: modelData + "\n" + about.text
+                            ToolTip.text: title.text + "\n" + about.text
                             Accessible.checkable: true
                             Accessible.checked: active
                             background: Rectangle {
@@ -1683,7 +1683,7 @@ ApplicationWindow {
                                         spacing: 2
                                         Label {
                                             id: title
-                                            text: row.modelData
+                                            text: fx.presetTitle(row.modelData)
                                             color: row.active ? win.m3.secondaryContainerInk : win.m3.surfaceInk
                                             font.pixelSize: win.sp(16)
                                             Layout.fillWidth: true
@@ -1739,7 +1739,7 @@ ApplicationWindow {
                                 opacity: row.isPinned || row.hovered || hovered ? 1 : 0.45
                                 onClicked: fx.setPinned(row.modelData, !row.isPinned)
                                 tip: row.isPinned ? qsTr("Unpin") : qsTr("Pin to top")
-                                Accessible.description: row.modelData
+                                Accessible.description: title.text
                             }
                             IconButton {
                                 visible: !row.builtin
@@ -1751,7 +1751,7 @@ ApplicationWindow {
                                 icon.width: win.sp(18); icon.height: win.sp(18)
                                 icon.color: win.m3.surfaceVariantInk
                                 tip: qsTr("Edit or delete")
-                                Accessible.description: row.modelData
+                                Accessible.description: title.text
                                 onClicked: presetMenu.open()
                                 Menu {
                                     id: presetMenu
@@ -2351,13 +2351,13 @@ ApplicationWindow {
                         ActionButton {
                             required property string modelData
                             kind: fx.preset === modelData ? "tonal" : "outline"
-                            text: modelData
+                            text: fx.presetTitle(modelData)
                             tip: fx.presetHint(modelData)
                             onClicked: fx.loadPreset(modelData)
                         }
                     }
                 }
-                GuideText { text: qsTr("Now: %1").arg(fx.preset); color: win.m3.primary }
+                GuideText { text: qsTr("Now: %1").arg(fx.presetTitle(fx.preset)); color: win.m3.primary }
                 Item { Layout.fillHeight: true }
             }
             ColumnLayout {

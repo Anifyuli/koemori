@@ -17,16 +17,16 @@
 // Built-in voice presets. Values map onto the Fx fields; see fxFromMap().
 struct Builtin { const char *name; const char *hint; Fx fx; };
 static const QList<Builtin> kBuiltins = {
-    {"Natural", QT_TRANSLATE_NOOP("Controller", "No change: the voice as it is"), {}},
-    {"Clean Voice", QT_TRANSLATE_NOOP("Controller", "Hiss and hum down, voice forward"), {.gainDb = 0, .agc = false, .agcDb = -20, .noiseReduction = true, .nrAmount = 0.45, .gate = true, .gateDb = -52, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Mengajar", QT_TRANSLATE_NOOP("Controller", "Clear for teaching: steady, low noise, easy to hear"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.55, .gate = true, .gateDb = -50, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 3.5, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Rapat", QT_TRANSLATE_NOOP("Controller", "Meeting/call: natural, denoised, stable level"), {.agc = true, .agcDb = -19, .noiseReduction = true, .nrAmount = 0.50, .gate = true, .gateDb = -50, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -22, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Rekaman", QT_TRANSLATE_NOOP("Controller", "Recording: clean detail, gentle control"), {.noiseReduction = true, .nrAmount = 0.35, .gate = true, .gateDb = -56, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -24, .compRatio = 2.5, .compAttackMs = 18, .compReleaseMs = 220, .limiter = true, .limiterDb = -1}},
-    {"Podcast", QT_TRANSLATE_NOOP("Controller", "Broadcast voice: denoised, even, close"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.60, .gate = true, .gateDb = -48, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 4, .compAttackMs = 12, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
-    {"Gaming", QT_TRANSLATE_NOOP("Controller", "Chat voice: gated, present, never clipping"), {.noiseReduction = true, .nrAmount = 0.30, .gate = true, .gateDb = -48, .compressor = true, .compDb = -20, .compRatio = 3, .compAttackMs = 10, .compReleaseMs = 140, .limiter = true, .limiterDb = -1}},
-    {"Quiet Room", QT_TRANSLATE_NOOP("Controller", "For noisy rooms: strongest cleanup first"), {.noiseReduction = true, .nrAmount = 0.75, .gate = true, .gateDb = -45, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
-    {"Loud & Clear", QT_TRANSLATE_NOOP("Controller", "Whisper to shout stays even"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.25, .gate = true, .gateDb = -54, .compressor = true, .compDb = -20, .compRatio = 3.5, .compAttackMs = 10, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
-    {"Soft & Warm", QT_TRANSLATE_NOOP("Controller", "Gentle glue for soft-spoken moments"), {.noiseReduction = true, .nrAmount = 0.20, .gate = true, .gateDb = -58, .compressor = true, .compDb = -28, .compRatio = 2, .compAttackMs = 25, .compReleaseMs = 250, .limiter = true, .limiterDb = -2}},
+    {QT_TRANSLATE_NOOP("Controller", "Natural"), QT_TRANSLATE_NOOP("Controller", "No change: the voice as it is"), {}},
+    {QT_TRANSLATE_NOOP("Controller", "Clean Voice"), QT_TRANSLATE_NOOP("Controller", "Hiss and hum down, voice forward"), {.gainDb = 0, .agc = false, .agcDb = -20, .noiseReduction = true, .nrAmount = 0.45, .gate = true, .gateDb = -52, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "Teaching"), QT_TRANSLATE_NOOP("Controller", "Clear for teaching: steady, low noise, easy to hear"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.55, .gate = true, .gateDb = -50, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 3.5, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "Meeting"), QT_TRANSLATE_NOOP("Controller", "Meeting/call: natural, denoised, stable level"), {.agc = true, .agcDb = -19, .noiseReduction = true, .nrAmount = 0.50, .gate = true, .gateDb = -50, .deesser = false, .deessDb = -30, .compressor = true, .compDb = -22, .compRatio = 3, .compAttackMs = 15, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "Recording"), QT_TRANSLATE_NOOP("Controller", "Recording: clean detail, gentle control"), {.noiseReduction = true, .nrAmount = 0.35, .gate = true, .gateDb = -56, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -24, .compRatio = 2.5, .compAttackMs = 18, .compReleaseMs = 220, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "Podcast"), QT_TRANSLATE_NOOP("Controller", "Broadcast voice: denoised, even, close"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.60, .gate = true, .gateDb = -48, .deesser = true, .deessDb = -28, .compressor = true, .compDb = -22, .compRatio = 4, .compAttackMs = 12, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "Gaming"), QT_TRANSLATE_NOOP("Controller", "Chat voice: gated, present, never clipping"), {.noiseReduction = true, .nrAmount = 0.30, .gate = true, .gateDb = -48, .compressor = true, .compDb = -20, .compRatio = 3, .compAttackMs = 10, .compReleaseMs = 140, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "Quiet Room"), QT_TRANSLATE_NOOP("Controller", "For noisy rooms: strongest cleanup first"), {.noiseReduction = true, .nrAmount = 0.75, .gate = true, .gateDb = -45, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "Loud & Clear"), QT_TRANSLATE_NOOP("Controller", "Whisper to shout stays even"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.25, .gate = true, .gateDb = -54, .compressor = true, .compDb = -20, .compRatio = 3.5, .compAttackMs = 10, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "Soft & Warm"), QT_TRANSLATE_NOOP("Controller", "Gentle glue for soft-spoken moments"), {.noiseReduction = true, .nrAmount = 0.20, .gate = true, .gateDb = -58, .compressor = true, .compDb = -28, .compRatio = 2, .compAttackMs = 25, .compReleaseMs = 250, .limiter = true, .limiterDb = -2}},
 };
 
 static QString presetDir()
@@ -84,6 +84,13 @@ static const Builtin *builtin(const QString &name)
     for (const auto &b : kBuiltins)
         if (name == b.name) return &b;
     return nullptr;
+}
+
+// Up to 0.2.2 three built-in presets had Indonesian names in every language.
+static QString currentName(const QString &name)
+{
+    static const QHash<QString, QString> renamed{{"Mengajar", "Teaching"}, {"Rapat", "Meeting"}, {"Rekaman", "Recording"}};
+    return QFile::exists(presetDir() + "/" + name + ".json") ? name : renamed.value(name, name);
 }
 
 static QVariantMap readPreset(const QString &name, bool &ok)
@@ -264,7 +271,7 @@ void Controller::loadState()
     // Up to 0.2.0 the built-in microphone and the jack shared one group: start from that.
     if (!s.contains(group + "/fx")) group = groupOf({{"key", device_["source"]}});
     s.beginGroup(group);
-    preset_ = s.value("preset", "Natural").toString();
+    preset_ = currentName(s.value("preset", "Natural").toString());
     modified_ = s.value("modified").toBool();
     cur_ = fxFromMap(s.value("fx").toMap());
 }
@@ -484,8 +491,9 @@ QVariantMap Controller::presetFx(const QString &name) const
     return ok ? fxToMap(fxFromMap(m.value("fx").toMap())) : fxToMap(Fx{});
 }
 
-bool Controller::loadPreset(const QString &name)
+bool Controller::loadPreset(const QString &wanted)
 {
+    const QString name = currentName(wanted);
     if (!presets().contains(name)) return false;
     const Fx f = fxFromMap(presetFx(name));
     checkpoint();
@@ -550,6 +558,12 @@ bool Controller::renamePreset(const QString &from, const QString &raw)
 
 bool Controller::isBuiltin(const QString &name) const { return builtin(name) != nullptr; }
 
+QString Controller::presetTitle(const QString &name) const
+{
+    const Builtin *b = builtin(name);
+    return b ? tr(b->name) : name;
+}
+
 QString Controller::presetHint(const QString &name, bool translated) const
 {
     if (const Builtin *b = builtin(name)) return translated ? tr(b->hint) : QString::fromUtf8(b->hint);
@@ -581,6 +595,7 @@ void Controller::setPinned(const QString &name, bool pin)
 QStringList Controller::pinned() const
 {
     QStringList l = QSettings().value("pinned").toStringList();
+    for (QString &n : l) n = currentName(n);
     const QStringList all = presets();
     l.removeIf([&](const QString &n) { return !all.contains(n); }); // deleted meanwhile
     return l;

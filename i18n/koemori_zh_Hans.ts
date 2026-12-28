@@ -8,40 +8,80 @@
         <translation>不作更改：原本的声音</translation>
     </message>
     <message>
+        <source>Natural</source>
+        <translation>自然</translation>
+    </message>
+    <message>
         <source>Hiss and hum down, voice forward</source>
         <translation>降低嘶声与嗡声，突出人声</translation>
+    </message>
+    <message>
+        <source>Clean Voice</source>
+        <translation>纯净人声</translation>
     </message>
     <message>
         <source>Clear for teaching: steady, low noise, easy to hear</source>
         <translation>适合教学：平稳、低噪、易听清</translation>
     </message>
     <message>
+        <source>Teaching</source>
+        <translation>教学</translation>
+    </message>
+    <message>
         <source>Meeting/call: natural, denoised, stable level</source>
         <translation>会议/通话：自然、降噪、音量稳定</translation>
+    </message>
+    <message>
+        <source>Meeting</source>
+        <translation>会议</translation>
     </message>
     <message>
         <source>Recording: clean detail, gentle control</source>
         <translation>录音：细节干净，控制柔和</translation>
     </message>
     <message>
+        <source>Recording</source>
+        <translation>录音</translation>
+    </message>
+    <message>
         <source>Broadcast voice: denoised, even, close</source>
         <translation>播音人声：降噪、均匀、贴近</translation>
+    </message>
+    <message>
+        <source>Podcast</source>
+        <translation>播客</translation>
     </message>
     <message>
         <source>Chat voice: gated, present, never clipping</source>
         <translation>聊天语音：带噪声门、突出、不破音</translation>
     </message>
     <message>
+        <source>Gaming</source>
+        <translation>游戏</translation>
+    </message>
+    <message>
         <source>For noisy rooms: strongest cleanup first</source>
         <translation>适合嘈杂房间：最强降噪</translation>
+    </message>
+    <message>
+        <source>Quiet Room</source>
+        <translation>安静房间</translation>
     </message>
     <message>
         <source>Whisper to shout stays even</source>
         <translation>从低语到高喊都保持均匀</translation>
     </message>
     <message>
+        <source>Loud &amp; Clear</source>
+        <translation>响亮清晰</translation>
+    </message>
+    <message>
         <source>Gentle glue for soft-spoken moments</source>
         <translation>为轻声细语温和润色</translation>
+    </message>
+    <message>
+        <source>Soft &amp; Warm</source>
+        <translation>柔和温暖</translation>
     </message>
 </context>
 <context>

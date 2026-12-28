@@ -61,6 +61,12 @@ echo "- no preset or undo opens a muted microphone"
 "$koemori" load Gaming; is mute "$(get mute)" "mute = true"
 "$koemori" set mute off
 
+echo "- presets renamed after 0.2.2 are found by their old names"
+"$koemori" load Meeting; "$koemori" pin Meeting; stop
+sed -i 's/Meeting/Rapat/' "$(grep -rl --include=*.conf Meeting "$t/cfg")"; start
+is "old name in the settings" "$(get preset)" Meeting
+"$koemori" load Mengajar; is "old name on the command line" "$(get preset)" Teaching
+
 echo "- undo, redo"
 "$koemori" load Natural; "$koemori" set gainDb 5; "$koemori" undo; is undo "$(get gainDb)" "gainDb = 0"
 "$koemori" redo; is redo "$(get gainDb)" "gainDb = 5"

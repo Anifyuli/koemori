@@ -46,7 +46,7 @@ voice cleanup for calls, streams and recordings.
 - 🚨 **Clip warning**: tells you when the microphone itself distorts, and turns it down with one click
 - 🎙️ **Voice test**: record a short take and hear what others hear
 - ⚖️ **Original or with FX**: compare at any time (Ctrl+E)
-- 🧭 **10 built-in presets**: Natural, Clean Voice, Mengajar (teaching), Rapat (meetings), Rekaman (recording), Podcast, Gaming, Quiet Room, Loud & Clear, Soft & Warm
+- 🧭 **10 built-in presets**: Natural, Clean Voice, Teaching, Meeting, Recording, Podcast, Gaming, Quiet Room, Loud & Clear, Soft & Warm
 - ↩️ **Undo and redo** for every change
 
 **Fits your setup**

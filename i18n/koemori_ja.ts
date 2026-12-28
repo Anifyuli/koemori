@@ -8,40 +8,80 @@
         <translation>変更なし：ありのままの声</translation>
     </message>
     <message>
+        <source>Natural</source>
+        <translation>ナチュラル</translation>
+    </message>
+    <message>
         <source>Hiss and hum down, voice forward</source>
         <translation>ノイズやハム音を抑え、声を前に</translation>
+    </message>
+    <message>
+        <source>Clean Voice</source>
+        <translation>クリアボイス</translation>
     </message>
     <message>
         <source>Clear for teaching: steady, low noise, easy to hear</source>
         <translation>授業向け：安定して雑音が少なく聞き取りやすい</translation>
     </message>
     <message>
+        <source>Teaching</source>
+        <translation>授業</translation>
+    </message>
+    <message>
         <source>Meeting/call: natural, denoised, stable level</source>
         <translation>会議・通話：自然で雑音が少なく音量も安定</translation>
+    </message>
+    <message>
+        <source>Meeting</source>
+        <translation>会議</translation>
     </message>
     <message>
         <source>Recording: clean detail, gentle control</source>
         <translation>録音：クリアな細部と穏やかな調整</translation>
     </message>
     <message>
+        <source>Recording</source>
+        <translation>録音</translation>
+    </message>
+    <message>
         <source>Broadcast voice: denoised, even, close</source>
         <translation>放送向けの声：雑音が少なく均一で近い</translation>
+    </message>
+    <message>
+        <source>Podcast</source>
+        <translation>ポッドキャスト</translation>
     </message>
     <message>
         <source>Chat voice: gated, present, never clipping</source>
         <translation>チャット向け：ゲート付きで前に出て、音割れなし</translation>
     </message>
     <message>
+        <source>Gaming</source>
+        <translation>ゲーム</translation>
+    </message>
+    <message>
         <source>For noisy rooms: strongest cleanup first</source>
         <translation>騒がしい部屋向け：最も強力なノイズ除去</translation>
+    </message>
+    <message>
+        <source>Quiet Room</source>
+        <translation>静かな部屋</translation>
     </message>
     <message>
         <source>Whisper to shout stays even</source>
         <translation>ささやきから大声まで均一に</translation>
     </message>
     <message>
+        <source>Loud &amp; Clear</source>
+        <translation>力強くクリア</translation>
+    </message>
+    <message>
         <source>Gentle glue for soft-spoken moments</source>
         <translation>穏やかな話し声をやさしくまとめる</translation>
+    </message>
+    <message>
+        <source>Soft &amp; Warm</source>
+        <translation>柔らかく温かい</translation>
     </message>
 </context>
 <context>

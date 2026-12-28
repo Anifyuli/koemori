@@ -8,40 +8,80 @@
         <translation>Tanpa perubahan: suara apa adanya</translation>
     </message>
     <message>
+        <source>Natural</source>
+        <translation>Natural</translation>
+    </message>
+    <message>
         <source>Hiss and hum down, voice forward</source>
         <translation>Desis dan dengung turun, suara menonjol</translation>
+    </message>
+    <message>
+        <source>Clean Voice</source>
+        <translation>Suara Jernih</translation>
     </message>
     <message>
         <source>Clear for teaching: steady, low noise, easy to hear</source>
         <translation>Jelas untuk mengajar: stabil, minim derau, mudah didengar</translation>
     </message>
     <message>
+        <source>Teaching</source>
+        <translation>Mengajar</translation>
+    </message>
+    <message>
         <source>Meeting/call: natural, denoised, stable level</source>
         <translation>Rapat/panggilan: alami, bebas derau, level stabil</translation>
+    </message>
+    <message>
+        <source>Meeting</source>
+        <translation>Rapat</translation>
     </message>
     <message>
         <source>Recording: clean detail, gentle control</source>
         <translation>Rekaman: detail bersih, kontrol halus</translation>
     </message>
     <message>
+        <source>Recording</source>
+        <translation>Rekaman</translation>
+    </message>
+    <message>
         <source>Broadcast voice: denoised, even, close</source>
         <translation>Suara siaran: bebas derau, rata, terasa dekat</translation>
+    </message>
+    <message>
+        <source>Podcast</source>
+        <translation>Podcast</translation>
     </message>
     <message>
         <source>Chat voice: gated, present, never clipping</source>
         <translation>Suara obrolan: ber-gate, menonjol, tidak pecah</translation>
     </message>
     <message>
+        <source>Gaming</source>
+        <translation>Gaming</translation>
+    </message>
+    <message>
         <source>For noisy rooms: strongest cleanup first</source>
         <translation>Untuk ruangan bising: pembersihan terkuat</translation>
+    </message>
+    <message>
+        <source>Quiet Room</source>
+        <translation>Ruang Hening</translation>
     </message>
     <message>
         <source>Whisper to shout stays even</source>
         <translation>Dari bisikan sampai teriakan tetap rata</translation>
     </message>
     <message>
+        <source>Loud &amp; Clear</source>
+        <translation>Lantang &amp; Jelas</translation>
+    </message>
+    <message>
         <source>Gentle glue for soft-spoken moments</source>
         <translation>Sentuhan halus untuk tutur yang lembut</translation>
+    </message>
+    <message>
+        <source>Soft &amp; Warm</source>
+        <translation>Lembut &amp; Hangat</translation>
     </message>
 </context>
 <context>

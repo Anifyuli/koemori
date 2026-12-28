@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 — 2026-12-28
+
+- The built-in presets' names are translated. Mengajar, Rapat and Rekaman are now Teaching,
+  Meeting and Recording in English and on the command line; the old names still work.
+
 ## 0.2.2 — 2026-12-28
 
 - Calibration no longer fails with "Could not tell your voice from the room" when the

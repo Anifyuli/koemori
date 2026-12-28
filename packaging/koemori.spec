@@ -1,5 +1,5 @@
 Name:           koemori
-Version:        0.2.2
+Version:        0.2.3
 Release:        1%{?snap}%{?dist}
 Summary:        Voice effects for the microphone
 # Code GPL-3.0-or-later; bundled Material icons Apache-2.0, GitHub mark MIT;
@@ -75,6 +75,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/koemori.desktop
 %{_datadir}/fish/vendor_completions.d/koemori.fish
 
 %changelog
+* Mon Dec 28 2026 Anifyuli - 0.2.3-1
+- The names of the built-in presets are translated.
+
 * Mon Dec 28 2026 Anifyuli - 0.2.2-1
 - Calibration, meters and noise reduction ignore rumble under 80 Hz.
 

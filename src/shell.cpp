@@ -168,7 +168,7 @@ void Shell::rebuildPresets()
     for (const QString &p : pinned) rest.removeAll(p);
     static const QIcon pin = themed({"window-pin", "pin", "emblem-favorite"}, "push_pin");
     auto add = [this, &pinned](const QString &name) {
-        QAction *a = presets_.addAction(name, this, [this, name] { eq_->loadPreset(name); });
+        QAction *a = presets_.addAction(eq_->presetTitle(name).replace('&', "&&"), this, [this, name] { eq_->loadPreset(name); });
         a->setToolTip(eq_->presetHint(name));
         if (pinned.contains(name)) a->setIcon(pin);
         a->setCheckable(true);
@@ -192,7 +192,7 @@ void Shell::sync()
     mute_->setText(eq_->muted() ? tr("Mute: on") : tr("Mute: off"));
     mute_->setToolTip(eq_->muted() ? tr("Click to unmute") : tr("Click to mute"));
     icon_.setToolTip(QString("Koemori Purevoice\n%1 · %2%3%4")
-                         .arg(eq_->deviceLabel(), eq_->preset(), eq_->enabled() ? "" : tr(" (bypassed)"), eq_->muted() ? tr(" (muted)") : ""));
+                         .arg(eq_->deviceLabel(), eq_->presetTitle(eq_->preset()), eq_->enabled() ? "" : tr(" (bypassed)"), eq_->muted() ? tr(" (muted)") : ""));
 }
 
 bool Shell::autostart() const { return autostartOn(); }
