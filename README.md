@@ -56,7 +56,35 @@ koemori --help
 
 ## Install
 
-Prebuilt packages are attached to each [release](https://github.com/Anifyuli/koemori/releases):
+Prebuilt packages are attached to each [release](https://github.com/Anifyuli/koemori/releases), and the package managers below update by themselves:
+
+- **Fedora 43+** — Copr:
+
+  ```sh
+  sudo dnf copr enable anifyuliansyah/koemori
+  sudo dnf install koemori
+  ```
+
+- **openSUSE Tumbleweed / Slowroll** — OBS (`home:shukaku`):
+
+  ```sh
+  sudo zypper addrepo https://download.opensuse.org/repositories/home:shukaku/openSUSE_Tumbleweed/home:shukaku.repo
+  sudo zypper refresh
+  sudo zypper install koemori
+  ```
+
+  On Slowroll, use `openSUSE_Slowroll` in place of `openSUSE_Tumbleweed`.
+
+- **Debian 13+, Ubuntu 26.04+** — OBS (`home:shukaku`):
+
+  ```sh
+  REPO=Debian_13   # Debian_Testing, Debian_Unstable, xUbuntu_26.04, xUbuntu_26.10
+  sudo mkdir -p /etc/apt/keyrings
+  curl -fsSL "https://download.opensuse.org/repositories/home:/shukaku/$REPO/Release.key" | sudo gpg --dearmor -o /etc/apt/keyrings/home_shukaku.gpg
+  echo "deb [signed-by=/etc/apt/keyrings/home_shukaku.gpg] https://download.opensuse.org/repositories/home:/shukaku/$REPO/ /" | sudo tee /etc/apt/sources.list.d/home_shukaku.list
+  sudo apt update
+  sudo apt install koemori
+  ```
 
 - **AppImage** — runs on Debian 12, Ubuntu 22.04 and newer:
 
@@ -65,7 +93,7 @@ Prebuilt packages are attached to each [release](https://github.com/Anifyuli/koe
   ./Koemori_Purevoice-*-x86_64.AppImage
   ```
 
-- **Flatpak** — once the app is listed on [FlatPark](https://flatpark.org):
+- **Flatpak** (experimental) — once the app is listed on [FlatPark](https://flatpark.org):
 
   ```sh
   flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
