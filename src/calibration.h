@@ -25,11 +25,11 @@ signals:
     void finished(const QString &problem); // "" = done | "clipped" | "voice" | "input"
 
 private:
-    void add(double peak);
+    void add(double peak, bool clipped);
     void finish(const QString &problem);
 
     Controller *ctl_;
     QString step_, source_;
-    std::vector<double> room_, voice_; // block peaks, dBFS
+    std::vector<double> room_, voice_; // block peaks without rumble, dBFS
     QTimer stalled_;
 };

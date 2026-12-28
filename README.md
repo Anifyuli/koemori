@@ -34,7 +34,7 @@ voice cleanup for calls, streams and recordings.
 |---|---|
 | Gain | Input level, −24…+24 dB |
 | Auto Gain (AGC) | Holds the voice near a target level |
-| Noise Reduction | RNNoise, a small neural network that keeps the voice; adds 20 ms |
+| Noise Reduction | RNNoise, a small neural network that keeps the voice, and a low cut for rumble under 80 Hz; adds 20 ms |
 | Noise Gate | Turns the room down when nobody talks |
 | De-esser | Dynamic EQ that tames sibilance ("s", "sh") |
 | Compressor | Even dynamics for broadcast voice |
@@ -181,7 +181,7 @@ koemori --help
   `module-remap-source` create the virtual source; a worker thread pipes the
   real source through the same DSP (`MicFx`) into the sink monitor.
 - **DSP**: one LADSPA plugin (`koemori-fx.so`) implements the whole chain
-  (gain → AGC → RNNoise → gate → de-esser → compressor → limiter), shared
+  (low cut → gain → AGC → RNNoise → gate → de-esser → compressor → limiter), shared
   with the PulseAudio worker.
 
 ## 🔨 Build

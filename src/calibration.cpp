@@ -41,13 +41,13 @@ void Calibration::cancel()
     emit changed();
 }
 
-void Calibration::add(double peak)
+void Calibration::add(double peak, bool clipped)
 {
     if (step_.isEmpty()) return;
     stalled_.start();
     auto &blocks = step_ == "room" ? room_ : voice_;
     blocks.push_back(20 * std::log10(peak + 1e-5));
-    if (step_ == "voice" && peak > 0.99) return finish("clipped");
+    if (step_ == "voice" && clipped) return finish("clipped");
     if (step_ == "room" && room_.size() >= kRoom) {
         step_ = "voice";
     } else if (step_ == "voice" && voice_.size() >= kVoice) {

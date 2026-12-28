@@ -26,6 +26,7 @@ void MicFx::reset()
     clearNr();
     inEnv_ = env_ = agcEnv_ = essEnv_ = limEnv_ = 0;
     agcGainDb_ = gateGainDb_ = compGainDb_ = essGainDb_ = limGainDb_ = curGainDb_ = 0;
+    for (LowCut &c : low_) c = LowCut(rate_);
     for (Hp &h : hp_) {
         // RBJ high-pass ~5.5 kHz, Butterworth: the de-esser's side chain.
         const double w0 = 2 * M_PI * 5500 / rate_, cw = std::cos(w0), sw = std::sin(w0);
@@ -52,7 +53,10 @@ void MicFx::set(const Fx &f)
 {
     // Toggling the noise reducer changes the stream's latency: start it empty, so old
     // audio never comes back.
-    if (f.noiseReduction && !fx_.noiseReduction) clearNr();
+    if (f.noiseReduction && !fx_.noiseReduction) {
+        clearNr();
+        for (LowCut &c : low_) c = LowCut(rate_);
+    }
     fx_ = f;
 }
 
@@ -90,6 +94,9 @@ void MicFx::process(float *data, long frames)
     const double trimLin = std::pow(10.0, f.gainDb / 20);
 
     for (long i = 0; i < frames; ++i) {
+        if (f.noiseReduction) // before anything that goes by level
+            for (int c = 0; c < 2; ++c) data[2 * i + c] = float(low_[c].run(data[2 * i + c]));
+
         // Input trim and AGC. The AGC measures the trimmed signal, so the two compose sanely,
         // and stands still in a pause: otherwise it would pull the room noise up.
         const double inPeak = std::max(std::fabs(data[2 * i]), std::fabs(data[2 * i + 1])) * trimLin;

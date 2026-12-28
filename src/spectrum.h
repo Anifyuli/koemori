@@ -16,9 +16,9 @@ class Spectrum : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     Q_PROPERTY(QVariantList bars READ bars NOTIFY barsChanged)
-    // Reached full scale in the last seconds: distorted for good, held so there is time to act.
+    // Reached full scale (as recorded, rumble and all) in the last seconds: distorted for good, held so there is time to act.
     Q_PROPERTY(bool clipped READ clipped NOTIFY barsChanged)
-    Q_PROPERTY(double peak READ peak NOTIFY barsChanged) // linear, 0..1; falls back slowly
+    Q_PROPERTY(double peak READ peak NOTIFY barsChanged) // linear, 0..1; without rumble; falls back slowly
 
 public:
     static constexpr double kBlocksPerSecond = 48000 / 1024.0;
@@ -35,12 +35,12 @@ public:
 signals:
     void activeChanged();
     void barsChanged();
-    void block(double peak); // of each block as it is, linear
+    void block(double peak, bool clipped); // each block: its peak without rumble, linear
 
 private:
     static constexpr int kBars = 24;
     void capture();
-    void show(const std::array<double, kBars> &levels, double peak);
+    void show(const std::array<double, kBars> &levels, double peak, bool clipped);
 
     std::atomic<bool> quit_{false}, active_{false}, reconnect_{false};
     std::mutex m_;

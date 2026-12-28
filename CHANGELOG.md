@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 — 2026-12-28
+
+- Calibration no longer fails with "Could not tell your voice from the room" when the
+  microphone picks up rumble, as laptops' built-in ones do: it goes by what lies above
+  80 Hz, and so do the level meters. The clip warning still looks at everything.
+- Noise reduction also cuts that rumble, which auto gain and the gate took for a voice.
+
 ## 0.2.1 — 2026-12-28
 
 - The level meters change colour with the level: amber when loud, red when about to clip.

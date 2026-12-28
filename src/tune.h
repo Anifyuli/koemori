@@ -5,7 +5,7 @@
 #include <vector>
 
 // Fits the effects to one microphone, room and voice, from the peak level of short blocks
-// (dBFS) of silence and of speech.
+// (dBFS, after LowCut) of silence and of speech.
 
 // The level that `part` (0..1) of the blocks stay under.
 inline double levelOf(std::vector<double> blocks, double part)

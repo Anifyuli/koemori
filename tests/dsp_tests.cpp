@@ -178,12 +178,15 @@ int main()
             for (int h = 1; h < 30; ++h) s += std::sin(h * ph) / h;
             b[2 * i] = b[2 * i + 1] = float(0.1 * s * std::max(0.0, std::sin(2 * M_PI * 3 * t)));
         }
+        std::vector<float> ref(b); // what the reducer hears
+        LowCut low;
+        for (long i = 0; i < N; ++i) ref[2 * i] = float(low.run(b[2 * i]));
         const auto lag = [&](const std::vector<float> &o) {
             int at = 0;
             double best = -1;
             for (int l = 0; l < 2000; ++l) {
                 double c = 0;
-                for (long i = N / 2; i < N; ++i) c += double(b[2 * (i - l)]) * o[2 * i];
+                for (long i = N / 2; i < N; ++i) c += double(ref[2 * (i - l)]) * o[2 * i];
                 if (c > best) { best = c; at = l; }
             }
             return at;
@@ -242,7 +245,9 @@ int main()
     }
 
     // Calibration: whatever the microphone, the voice ends up at a good level and pauses quiet.
-    for (const auto [voiceDb, roomDb] : {std::pair{-40.0, -75.0}, {-12.0, -60.0}, {-3.0, -40.0}, {-30.0, -50.0}, {-34.0, -90.0}}) {
+    // The last: a laptop's built-in one, with a rumble as loud as the voice.
+    struct Case { double voiceDb, roomDb, rumbleDb; };
+    for (const auto [voiceDb, roomDb, rumbleDb] : {Case{-40, -75, -200}, {-12, -60, -200}, {-3, -40, -200}, {-30, -50, -200}, {-34, -90, -200}, {-18, -45, -18}}) {
         std::vector<float> b(2 * 8 * N), noise(b.size());
         std::minstd_rand rng;
         double fan = 0; // low-pitched like a real room: RNNoise hardly touches loud flat noise
@@ -255,13 +260,17 @@ int main()
             double v = 0;
             for (int h = 1; h < 20; ++h) v += std::sin(2 * M_PI * 150 * h * t) / h;
             v *= t < 3 ? 0 : std::pow(10, voiceDb / 20) / 1.9 * std::pow(std::fabs(std::sin(4 * M_PI * t)), 2);
+            v += std::pow(10, rumbleDb / 20) * std::sin(2 * M_PI * 25 * t);
             for (int c = 0; c < 2; ++c) b[2 * i + c] = float(v) + noise[2 * i + c];
         }
         const auto blocks = [&](const std::vector<float> &s, double from, double to) {
             std::vector<double> out;
+            LowCut low;
+            std::vector<double> cut;
+            for (size_t k = 0; k < s.size(); k += 2) cut.push_back(std::fabs(low.run(s[k])));
             for (long i = long(from * N); i + 1024 <= long(to * N); i += 1024) {
                 double p = 0;
-                for (long k = 2 * i; k < 2 * (i + 1024); ++k) p = std::max(p, double(std::fabs(s[k])));
+                for (long k = i; k < i + 1024; ++k) p = std::max(p, cut[k]);
                 out.push_back(20 * std::log10(p + 1e-5));
             }
             return out;
@@ -274,6 +283,7 @@ int main()
         std::printf("calibrate: room %.0f voice %.0f -> gain %.1f nr %.2f gate %.0f agc %d -> room %.0f voice %.0f\n",
                     room, voice, f.gainDb, f.nrAmount, f.gateDb, f.agc, outRoom, outVoice);
         assert(outVoice > -24 && outVoice < -6);
+        assert(tailRms(out, 7 * N) < 0.5); // the rumble is not turned up with the voice
         assert(outVoice - outRoom > voice - room);
         assert(f.gateDb < voice + f.gainDb - 15);
     }

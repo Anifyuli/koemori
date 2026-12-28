@@ -1,4 +1,5 @@
 #include "spectrum.h"
+#include "lowcut.h"
 #include "pulse.h"
 #include <pulse/simple.h>
 #include <algorithm>
@@ -71,10 +72,14 @@ void Spectrum::capture()
         std::vector<Biquad> filters; // log-spaced, 80 Hz to 14 kHz
         for (int b = 0; b < kBars; ++b) filters.emplace_back(80 * std::pow(14000.0 / 80, (b + 0.5) / kBars));
         std::array<double, kBars> smooth{};
+        LowCut low[2];
         float buf[2 * kHop];
         while (!quit_ && active_ && !reconnect_ && pa_simple_read(s, buf, sizeof buf, nullptr) >= 0) {
-            double peak = 0;
-            for (float v : buf) peak = std::max(peak, double(std::fabs(v)));
+            double raw = 0, peak = 0;
+            for (int i = 0; i < 2 * kHop; ++i) {
+                raw = std::max(raw, double(std::fabs(buf[i])));
+                peak = std::max(peak, std::fabs(low[i % 2].run(buf[i])));
+            }
             for (int b = 0; b < kBars; ++b) { // of the mono mix
                 double e = 0;
                 for (int i = 0; i < kHop; ++i) {
@@ -83,16 +88,16 @@ void Spectrum::capture()
                 }
                 smooth[b] = 0.2 * smooth[b] + 0.8 * std::min(1.0, 30 * std::sqrt(e / kHop)); // ~+30 dB, to see it
             }
-            QMetaObject::invokeMethod(this, [this, smooth, peak] { show(smooth, peak); emit block(peak); }, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(this, [this, smooth, peak, clipped = raw > 0.99] { show(smooth, peak, clipped); emit block(peak, clipped); }, Qt::QueuedConnection);
         }
         pa_simple_free(s);
-        QMetaObject::invokeMethod(this, [this] { peak_ = 0; clip_.invalidate(); show({}, 0); }, Qt::QueuedConnection); // no stale motion
+        QMetaObject::invokeMethod(this, [this] { peak_ = 0; clip_.invalidate(); show({}, 0, false); }, Qt::QueuedConnection); // no stale motion
     }
 }
 
-void Spectrum::show(const std::array<double, kBars> &levels, double peak)
+void Spectrum::show(const std::array<double, kBars> &levels, double peak, bool clipped)
 {
-    if (peak > 0.99) clip_.start();
+    if (clipped) clip_.start();
     peak_ = std::min(1.0, std::max(peak, peak_ * 0.95)); // instant rise, ~20 dB/s fall
     bars_ = QVariantList(levels.begin(), levels.end());
     emit barsChanged();

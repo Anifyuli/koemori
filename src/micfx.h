@@ -1,4 +1,5 @@
 #pragma once
+#include "lowcut.h"
 #include <array>
 
 struct DenoiseState;
@@ -31,7 +32,7 @@ struct Fx {
 };
 
 // Voice-effects chain for one stereo stream, interleaved float:
-//   gain -> AGC -> noise reduction (RNNoise) -> gate -> de-esser -> compressor -> limiter
+//   low cut (with noise reduction) -> gain -> AGC -> noise reduction (RNNoise) -> gate -> de-esser -> compressor -> limiter
 // The noise reducer works on 10 ms frames and adds 20 ms (latencyFrames()) when it is
 // on; everything else is sample-exact. Runs in the audio thread: only the constructor
 // allocates.
@@ -70,6 +71,7 @@ private:
     Channel ch_[2];
     int pos_ = 0; // in the noise reducer's frame, both channels
     Hp hp_[2];
+    LowCut low_[2];
 
     // Dynamics state (runs on the post-NR stream).
     double env_ = 0;                         // shared voice envelope
