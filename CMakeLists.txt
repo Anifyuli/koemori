@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(koemori-purevoice VERSION 0.2.4 LANGUAGES CXX C)
+project(koemori-purevoice VERSION 0.2.5 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -55,6 +55,17 @@ is "settings from before ports" "$(get compDb)" "compDb = -30"
 plug headset 90%; "$koemori" load Gaming
 plug builtin 80%; is "built-in" "$(get compDb)" "compDb = -30"
 plug headset 70%; is headset "$(get preset)" Gaming
+
+echo "- and their own volume, which the sound server carries over"
+# plug's volume is the one carried over; it has to differ, as only a change is reported here.
+volume() { pactl get-source-volume mic_a | grep -o '[0-9]*%' | head -1; }
+sleep 1.7; pactl set-source-volume mic_a 30%; sleep 1.3
+plug builtin 31%; sleep 1.7; pactl set-source-volume mic_a 60%; sleep 1.3
+plug headset 61%; until_ '[ "$(volume)" = 30% ]'
+plug builtin 31%; until_ '[ "$(volume)" = 60% ]'
+sleep 1.7; pactl set-source-volume mic_a 50%; sleep 1.3; is "the user's change" "$(volume)" 50%
+plug headset 51%; until_ '[ "$(volume)" = 30% ]'
+plug builtin 31%; until_ '[ "$(volume)" = 50% ]'
 stop; start
 
 echo "- no preset or undo opens a muted microphone"

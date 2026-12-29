@@ -53,7 +53,7 @@ voice cleanup for calls, streams and recordings.
 
 **Fits your setup**
 
-- 🔌 **Per-microphone settings**: each input keeps its own preset and changes
+- 🔌 **Per-microphone settings**: each input keeps its own preset and changes; the headset jack and the built-in microphone also their own volume
 - 📱 **Per-app control**: volume, mute and bypass for every recording app
 - 🔇 **Mute** from the window, the tray or Ctrl+M
 - 🔊 **PipeWire first**, with a PulseAudio fallback

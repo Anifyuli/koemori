@@ -106,6 +106,7 @@ private:
     void revive();
     void refreshDevices();
     void setDevice(const QVariantMap &dev);
+    void keepVolume();
     QVariantMap findDevice(const QString &name) const;
     QString wantedSource() const;
 
@@ -123,7 +124,9 @@ private:
     QVariantMap device_; // key, source, label, kind
     bool live_, enabled_ = false, modified_ = false;
     QVariantList devices_;
-    QTimer debounce_, poll_, burst_, calm_;
+    QHash<QString, double> volumes_; // percent, by device key
+    QString volumeKey_; // the port keepVolume() saw last
+    QTimer debounce_, poll_, burst_, calm_, volumeSettle_, volumeHold_;
     int tries_ = 0;
     QList<Snapshot> undo_, redo_;
     Snapshot settled_;

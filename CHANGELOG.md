@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5 — 2026-12-29
+
+- The jack and the built-in microphone also keep their own volume. Where the sound card
+  shows them as one input, plugging a headset in or out carried the volume over, so what
+  suited one distorted on the other. Works while Koemori runs, also with the effects off.
+
 ## 0.2.4 — 2026-12-29
 
 - "Lower mic volume" acts once per warning. The warning stayed for 8 seconds after a click,

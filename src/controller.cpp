@@ -147,6 +147,15 @@ Controller::Controller(bool live, QObject *parent)
     calm_.setInterval(30000);
     connect(&calm_, &QTimer::timeout, this, [this] { tries_ = 0; });
 
+    volumeSettle_.setSingleShot(true);
+    volumeSettle_.setInterval(1000);
+    connect(&volumeSettle_, &QTimer::timeout, this, [this] {
+        if (deviceKey() == volumeKey_) QSettings().setValue(groupOf(device_) + "/volume", volumes_.value(volumeKey_));
+    });
+    volumeHold_.setSingleShot(true);
+    volumeHold_.setInterval(1500);
+    keepVolume();
+
     enabled_ = QSettings().value("enabled").toBool();
     revive();
 }
@@ -186,6 +195,7 @@ void Controller::refreshDevices()
 {
     const bool showInternal = showInternalDevices();
     QVariantList l;
+    volumes_.clear();
     for (const SourceInfo &s : Pulse::get().sources()) {
         const QString node = s.nodeName();
         const bool internal = s.name.startsWith(QStringLiteral("koemori")) || node.startsWith(QStringLiteral("koemori"));
@@ -198,8 +208,9 @@ void Controller::refreshDevices()
         else if (s.props["device.bus"] == "usb") kind = "USB";
         QString label = displayLabel(s.description.isEmpty() ? s.name : s.description, s.name);
         if (!s.portDescription.isEmpty()) label = s.portDescription + " — " + label;
-        l << QVariantMap{{"key", s.port.isEmpty() ? s.name : s.name + "#" + s.port}, {"source", s.name},
-                         {"label", label}, {"kind", kind}};
+        const QString key = s.port.isEmpty() ? s.name : s.name + "#" + s.port;
+        volumes_[key] = s.volume;
+        l << QVariantMap{{"key", key}, {"source", s.name}, {"label", label}, {"kind", kind}};
     }
     if (l != devices_) {
         devices_ = l;
@@ -293,7 +304,26 @@ void Controller::poll()
         }
     }
     if (dev["key"] != device_["key"]) setDevice(dev);
+    keepVolume();
     revive();
+}
+
+// The jack and the built-in microphone are one input with one volume: plugging a headset in
+// or out carries it over, though what suits one distorts on the other. So each gets its own
+// back. Other inputs don't need this: the sound server remembers theirs.
+void Controller::keepVolume()
+{
+    const QString key = deviceKey();
+    if (!key.contains('#') || !volumes_.contains(key)) return;
+    if (key != volumeKey_) {
+        volumeSettle_.stop(); // may hold the other one's volume
+        // Not at launch: it may have been changed on purpose while we weren't running.
+        if (!volumeKey_.isEmpty()) volumeHold_.start();
+        volumeKey_ = key;
+    }
+    const QVariant saved = QSettings().value(groupOf(device_) + "/volume");
+    if (!volumeHold_.isActive() || !saved.isValid()) volumeSettle_.start(); // the user's choice, once it rests
+    else if (std::abs(volumes_[key] - saved.toDouble()) > 0.5) Pulse::get().setSourceVolume(deviceSource(), saved.toDouble());
 }
 
 // On, but not running: the sound server restarted, or the filter process died. Gives up
@@ -382,6 +412,7 @@ int Controller::lowerInputVolume()
     for (const SourceInfo &s : Pulse::get().sources())
         if (s.name == deviceSource()) { // 12 dB down: the percent is a cubic scale
             const double percent = std::max(1.0, s.volume * std::pow(10, -12 / 60.0));
+            volumeHold_.stop();
             Pulse::get().setSourceVolume(s.name, percent);
             return qRound(percent);
         }

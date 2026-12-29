@@ -1,5 +1,5 @@
 Name:           koemori
-Version:        0.2.4
+Version:        0.2.5
 Release:        1%{?snap}%{?dist}
 Summary:        Voice effects for the microphone
 # Code GPL-3.0-or-later; bundled Material icons Apache-2.0, GitHub mark MIT;
@@ -75,6 +75,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/koemori.desktop
 %{_datadir}/fish/vendor_completions.d/koemori.fish
 
 %changelog
+* Tue Dec 29 2026 Anifyuli - 0.2.5-1
+- The headset jack and the built-in microphone keep their own volume.
+
 * Tue Dec 29 2026 Anifyuli - 0.2.4-1
 - "Lower mic volume" acts once per warning.
 
