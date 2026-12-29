@@ -68,7 +68,7 @@ voice cleanup for calls, streams and recordings.
 | 🍥 [Debian 13+, Ubuntu 26.04+](#debian-13-and-ubuntu-2604) | OBS | ✅ |
 | 🏔️ [Arch Linux](#arch-linux) | Package on Releases | ❌ |
 | 📦 [Any other distro](#any-other-distro-appimage) | AppImage | ❌ |
-| 🧩 [Flatpak](#flatpak-experimental) (experimental) | Releases | ❌ |
+| 🧩 [Flatpak](#flatpak) | FlatPark | ✅ |
 
 ### Fedora 43+
 
@@ -117,9 +117,9 @@ chmod +x Koemori_Purevoice-*-x86_64.AppImage
 
 To update, use a tool such as [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate): it downloads only what changed.
 
-### Flatpak (experimental)
+### Flatpak
 
-Once the app is listed on [FlatPark](https://flatpark.org):
+From [FlatPark](https://flatpark.org/apps/io.github.anifyuli.koemori), a community Flatpak repository:
 
 ```sh
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -128,8 +128,8 @@ flatpak install flatpark io.github.anifyuli.koemori
 flatpak run io.github.anifyuli.koemori
 ```
 
-Until then, download the `.flatpak` bundle from Releases and run
-`flatpak install --user koemori.flatpak` (use the file's real name).
+Without FlatPark, download the `.flatpak` bundle from [Releases](https://github.com/Anifyuli/koemori/releases/latest)
+and run `flatpak install --user ./Koemori_Purevoice-*.flatpak`. It does not update by itself.
 
 In the Flatpak, Koemori uses the PulseAudio engine over pipewire-pulse (same effects, a
 little more latency); the PipeWire engine needs the other packages.
