@@ -17,6 +17,8 @@ voice cleanup for calls, streams and recordings.
 [![Copr](https://copr.fedorainfracloud.org/coprs/anifyuliansyah/koemori/package/koemori/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/anifyuliansyah/koemori/)
 [![OBS](https://build.opensuse.org/projects/home:shukaku/packages/koemori/badge.svg?type=default)](https://build.opensuse.org/package/show/home:shukaku/koemori)
 
+<p><a href="https://flatpark.org/apps/io.github.anifyuli.koemori/"><img src="https://flatpark.org/badges/get-it-on-flatpark.svg" alt="Get it on FlatPark" height="48"></a></p>
+
 **[Install](#-install)** · **[Set up your microphone](#-set-up-your-microphone)** · **[With Suzune](#-together-with-suzune)** · **[Command line](#-command-line)** · **[Build](#-build)**
 
 <p><img src="https://raw.githubusercontent.com/Anifyuli/koemori/master/data/screenshots/voice.png" alt="The Voice page: microphone level, calibration, voice test and effects" width="720"></p>
