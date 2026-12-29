@@ -1178,7 +1178,11 @@ ApplicationWindow {
                     kind: "danger"
                     text: qsTr("Lower mic volume")
                     tip: qsTr("Turn the microphone itself down by 12 dB")
-                    onClicked: if (!fx.lowerInputVolume()) win.toast(qsTr("Could not change the microphone's volume"))
+                    onClicked: {
+                        const percent = fx.lowerInputVolume()
+                        if (percent) { spectrum.dealtWith(); mic.loudest = 0 }
+                        win.toast(percent ? qsTr("Microphone volume is now %1%").arg(percent) : qsTr("Could not change the microphone's volume"))
+                    }
                 }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: win.m3.outlineVariant }

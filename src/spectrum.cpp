@@ -95,9 +95,18 @@ void Spectrum::capture()
     }
 }
 
+void Spectrum::dealtWith()
+{
+    clip_.invalidate();
+    dealt_.start();
+    peak_ = 0;
+    emit barsChanged();
+}
+
 void Spectrum::show(const std::array<double, kBars> &levels, double peak, bool clipped)
 {
-    if (clipped) clip_.start();
+    // Blocks from before the change are still on their way for a moment.
+    if (clipped && !(dealt_.isValid() && dealt_.elapsed() < 1000)) clip_.start();
     peak_ = std::min(1.0, std::max(peak, peak_ * 0.95)); // instant rise, ~20 dB/s fall
     bars_ = QVariantList(levels.begin(), levels.end());
     emit barsChanged();

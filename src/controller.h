@@ -57,7 +57,7 @@ public:
 
     bool canUndo() const { return !undo_.isEmpty(); }
     bool canRedo() const { return !redo_.isEmpty(); }
-    Q_INVOKABLE bool lowerInputVolume(); // of the microphone itself, when it clips
+    Q_INVOKABLE int lowerInputVolume(); // by 12 dB; the new percent, 0 = could not
     Q_INVOKABLE bool undo();
     Q_INVOKABLE bool redo();
     Q_INVOKABLE bool neverUsed() const; // the FX was never turned on: time for the guide

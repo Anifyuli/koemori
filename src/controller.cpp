@@ -377,14 +377,15 @@ Fx Controller::dsp() const
     return f;
 }
 
-bool Controller::lowerInputVolume()
+int Controller::lowerInputVolume()
 {
     for (const SourceInfo &s : Pulse::get().sources())
         if (s.name == deviceSource()) { // 12 dB down: the percent is a cubic scale
-            Pulse::get().setSourceVolume(s.name, s.volume * std::pow(10, -12 / 60.0));
-            return true;
+            const double percent = std::max(1.0, s.volume * std::pow(10, -12 / 60.0));
+            Pulse::get().setSourceVolume(s.name, percent);
+            return qRound(percent);
         }
-    return false;
+    return 0;
 }
 
 QVariantMap Controller::fxMap() const

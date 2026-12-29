@@ -611,6 +611,10 @@
         <translation>マイクの音量を変更できませんでした</translation>
     </message>
     <message>
+        <source>Microphone volume is now %1%</source>
+        <translation>マイクの音量を %1% にしました</translation>
+    </message>
+    <message>
         <source>Calibration</source>
         <translation>キャリブレーション</translation>
     </message>

@@ -611,6 +611,10 @@
         <translation>无法更改麦克风音量</translation>
     </message>
     <message>
+        <source>Microphone volume is now %1%</source>
+        <translation>麦克风音量现在为 %1%</translation>
+    </message>
+    <message>
         <source>Calibration</source>
         <translation>校准</translation>
     </message>

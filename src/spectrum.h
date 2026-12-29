@@ -31,6 +31,7 @@ public:
     QVariantList bars() const { return bars_; }
     double peak() const { return peak_; }
     bool clipped() const { return clip_.isValid() && clip_.elapsed() < 8000; }
+    Q_INVOKABLE void dealtWith(); // the volume was just turned down: warn only if it clips again
 
 signals:
     void activeChanged();
@@ -48,5 +49,6 @@ private:
     QVariantList bars_;
     double peak_ = 0;
     QElapsedTimer clip_; // since the last clipped block
+    QElapsedTimer dealt_; // since dealtWith()
     std::thread worker_; // last: starts when the rest is ready
 };

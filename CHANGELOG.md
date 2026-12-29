@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 — 2026-12-29
+
+- "Lower mic volume" acts once per warning. The warning stayed for 8 seconds after a click,
+  so it asked for more clicks, each 12 dB down, until the microphone was all but off. It now
+  goes at once, comes back only if the microphone still distorts, and tells the new volume.
+
 ## 0.2.3 — 2026-12-28
 
 - The built-in presets' names are translated. Mengajar, Rapat and Rekaman are now Teaching,

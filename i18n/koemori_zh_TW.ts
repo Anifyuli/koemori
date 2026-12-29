@@ -611,6 +611,10 @@
         <translation>無法變更麥克風音量</translation>
     </message>
     <message>
+        <source>Microphone volume is now %1%</source>
+        <translation>麥克風音量現在為 %1%</translation>
+    </message>
+    <message>
         <source>Calibration</source>
         <translation>校準</translation>
     </message>

@@ -611,6 +611,10 @@
         <translation>Volume mikrofon tidak bisa diubah</translation>
     </message>
     <message>
+        <source>Microphone volume is now %1%</source>
+        <translation>Volume mikrofon sekarang %1%</translation>
+    </message>
+    <message>
         <source>Calibration</source>
         <translation>Kalibrasi</translation>
     </message>
