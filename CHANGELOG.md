@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2027-01-01
+
+- Settings and About: an icon in front of every section, to find it at a glance.
+
 ## 0.3.0 — 2026-12-31
 
 - Pitch: a voice changer, up to an octave lower or higher, with two presets, Deep Voice and

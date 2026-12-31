@@ -1,5 +1,5 @@
 Name:           koemori
-Version:        0.3.0
+Version:        0.3.1
 Release:        1%{?snap}%{?dist}
 Summary:        Voice effects for the microphone
 # Code GPL-3.0-or-later; bundled Material icons Apache-2.0, GitHub mark MIT;
@@ -75,6 +75,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/koemori.desktop
 %{_datadir}/fish/vendor_completions.d/koemori.fish
 
 %changelog
+* Fri Jan 01 2027 Anifyuli - 0.3.1-1
+- Settings and About: an icon in front of every section, to find it at a glance
+
 * Thu Dec 31 2026 Anifyuli - 0.3.0-1
 - Pitch: a voice changer in one knob, with two presets.
 

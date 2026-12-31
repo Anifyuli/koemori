@@ -666,6 +666,18 @@ ApplicationWindow {
         font.weight: Font.Medium
     }
 
+    // On Settings and About: the icon makes a section easy to spot. Matches Qroku's.
+    component IconSectionLabel: RowLayout {
+        id: section
+        property string text
+        property string name // of its icon
+        spacing: 10
+        Layout.topMargin: 8
+        Layout.leftMargin: 4
+        IconImage { source: "data/icons/" + section.name + ".svg"; sourceSize: Qt.size(win.sp(22), win.sp(22)); color: win.m3.primary }
+        SectionLabel { text: section.text; font.pixelSize: win.sp(16); Layout.topMargin: 0; Layout.leftMargin: 0 }
+    }
+
     // Label + subtitle on the left, control on the right; wraps beneath when tight.
     component SettingRow: GridLayout {
         property string title
@@ -1901,7 +1913,7 @@ ApplicationWindow {
 
     // Settings: mirrors Suzune's SettingsPage 1:1.
     component SettingsPage: Page {
-        SectionLabel { text: qsTr("Microphone") }
+        IconSectionLabel { name: "mic"; text: qsTr("Microphone") }
         Card {
             ColumnLayout {
                 anchors.fill: parent
@@ -1951,7 +1963,7 @@ ApplicationWindow {
             }
         }
 
-        SectionLabel { text: qsTr("Appearance") }
+        IconSectionLabel { name: "palette"; text: qsTr("Appearance") }
         Card {
             ColumnLayout {
                 anchors.fill: parent
@@ -2109,7 +2121,7 @@ ApplicationWindow {
             }
         }
 
-        SectionLabel { text: qsTr("Application") }
+        IconSectionLabel { name: "desktop_windows"; text: qsTr("Application") }
         Card {
             ColumnLayout {
                 anchors.fill: parent
@@ -2247,7 +2259,7 @@ ApplicationWindow {
             }
         }
 
-        SectionLabel { text: qsTr("System") }
+        IconSectionLabel { name: "hard_drive"; text: qsTr("System") }
         Card {
             ColumnLayout {
                 anchors.fill: parent
@@ -2272,7 +2284,7 @@ ApplicationWindow {
             }
         }
 
-        SectionLabel { text: qsTr("Credits") }
+        IconSectionLabel { name: "star"; text: qsTr("Credits") }
         Card {
             ColumnLayout {
                 anchors.fill: parent

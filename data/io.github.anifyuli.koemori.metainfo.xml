@@ -52,6 +52,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.3.1" date="2027-01-01">
+      <description><p>Settings and About: an icon in front of every section, to find it at a glance.</p></description>
+    </release>
     <release version="0.3.0" date="2026-12-31">
       <description><p>Pitch: a voice changer in one knob, with two presets.</p></description>
     </release>
