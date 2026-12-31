@@ -8,7 +8,7 @@ _koemori() {
     elif [ "$COMP_CWORD" -eq 2 ]; then
         case $cmd in
             load|save|delete|rename|note|pin|unpin) words=$(_koemori_presets) ;;
-            set|config) words=$(printf '%s\n' gainDb agc agcDb nr nrAmount gate gateDb deess deessDb comp compDb compRatio \
+            set|config) words=$(printf '%s\n' gainDb agc agcDb nr nrAmount pitch gate gateDb deess deessDb comp compDb compRatio \
                 compAtk compRel limiter limiterDb mute source enabled preset) ;;
             import|export|backup|restore) COMPREPLY=($(compgen -f -- "$cur")); return ;;
         esac

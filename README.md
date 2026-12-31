@@ -37,6 +37,7 @@ voice cleanup for calls, streams and recordings.
 | Gain | Input level, −24…+24 dB |
 | Auto Gain (AGC) | Holds the voice near a target level |
 | Noise Reduction | RNNoise, a small neural network that keeps the voice, and a low cut for rumble under 80 Hz; adds 20 ms |
+| Pitch | Voice changer: up to an octave lower or higher; adds up to 29 ms, and nothing at 0 |
 | Noise Gate | Turns the room down when nobody talks |
 | De-esser | Dynamic EQ that tames sibilance ("s", "sh") |
 | Compressor | Even dynamics for broadcast voice |
@@ -48,7 +49,7 @@ voice cleanup for calls, streams and recordings.
 - 🚨 **Clip warning**: tells you when the microphone itself distorts, and turns it down with one click
 - 🎙️ **Voice test**: record a short take and hear what others hear
 - ⚖️ **Original or with FX**: compare at any time (Ctrl+E)
-- 🧭 **10 built-in presets**: Natural, Clean Voice, Teaching, Meeting, Recording, Podcast, Gaming, Quiet Room, Loud & Clear, Soft & Warm
+- 🧭 **12 built-in presets**: Natural, Clean Voice, Teaching, Meeting, Recording, Podcast, Gaming, Quiet Room, Loud & Clear, Soft & Warm, Deep Voice, High Voice
 - ↩️ **Undo and redo** for every change
 
 **Fits your setup**

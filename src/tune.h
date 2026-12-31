@@ -19,7 +19,7 @@ inline double levelOf(std::vector<double> blocks, double part)
 // Loud enough, and clear enough of the room, to tell the voice from the noise.
 inline bool heardVoice(double room, double voice) { return voice > -55 && voice - room >= 12; }
 
-// `f` keeps what this knows nothing about: the de-esser and the limiter.
+// `f` keeps what this knows nothing about: the pitch, the de-esser and the limiter.
 inline Fx tune(Fx f, double room, double voice)
 {
     f.gainDb = std::clamp(std::round((-12 - voice) * 2) / 2, -24.0, 24.0); // loud words peak at -12 dBFS

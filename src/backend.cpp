@@ -46,7 +46,7 @@ static std::map<std::string, float> controls(const Fx &f)
         {"fx:De-ess Threshold", float(f.deessDb)}, {"fx:Comp On", f.compressor},
         {"fx:Comp Threshold", float(f.compDb)}, {"fx:Comp Ratio", float(f.compRatio)},
         {"fx:Comp Attack", float(f.compAttackMs)},         {"fx:Comp Release", float(f.compReleaseMs)}, {"fx:Limiter", f.limiter},             {"fx:Limiter Ceiling", float(f.limiterDb)},
-        {"fx:Mute", f.mute},
+        {"fx:Mute", f.mute},                   {"fx:Pitch", float(f.pitch)},
     };
 }
 

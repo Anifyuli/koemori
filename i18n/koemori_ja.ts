@@ -83,6 +83,22 @@
         <source>Soft &amp; Warm</source>
         <translation>柔らかく温かい</translation>
     </message>
+    <message>
+        <source>Deep Voice</source>
+        <translation>低い声</translation>
+    </message>
+    <message>
+        <source>Voice changer: lower and bigger</source>
+        <translation>ボイスチェンジャー：低く太く</translation>
+    </message>
+    <message>
+        <source>High Voice</source>
+        <translation>高い声</translation>
+    </message>
+    <message>
+        <source>Voice changer: higher and lighter</source>
+        <translation>ボイスチェンジャー：高く軽やかに</translation>
+    </message>
 </context>
 <context>
     <name>Main</name>
@@ -339,10 +355,6 @@
         <translation>大きなピークで音割れしないための安全上限</translation>
     </message>
     <message>
-        <source>Gain &amp; Limiter</source>
-        <translation>ゲイン・リミッター</translation>
-    </message>
-    <message>
         <source>Noise cleanup</source>
         <translation>ノイズ処理</translation>
     </message>
@@ -543,6 +555,10 @@
         <translation>マイク</translation>
     </message>
     <message>
+        <source>Pitch</source>
+        <translation>ピッチ</translation>
+    </message>
+    <message>
         <source>That every whispered word be plainly heard</source>
         <translation>ささやく一言まで、はっきりと届くように</translation>
     </message>
@@ -661,6 +677,14 @@
     <message>
         <source>Click a knob to select it, then drag or scroll (Ctrl = fine).</source>
         <translation>ノブをクリックして選択し、ドラッグまたはスクロール（Ctrl で微調整）。</translation>
+    </message>
+    <message>
+        <source>Voice changer: lower or higher, in semitones; 0 is your own voice</source>
+        <translation>ボイスチェンジャー：半音単位で低くまたは高く。0 は元の声</translation>
+    </message>
+    <message>
+        <source>Gain, Pitch &amp; Limiter</source>
+        <translation>ゲイン・ピッチ・リミッター</translation>
     </message>
     <message>
         <source>Enable voice effects</source>

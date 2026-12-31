@@ -14,7 +14,7 @@ class Controller : public QObject {
     Q_PROPERTY(QString preset READ preset NOTIFY stateChanged)
     Q_PROPERTY(bool modified READ modified NOTIFY stateChanged)
     Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY valuesChanged)
-    // All effect values at once: {gainDb, agc, agcDb, nr, nrAmount, gate, gateDb,
+    // All effect values at once: {gainDb, agc, agcDb, nr, nrAmount, pitch, gate, gateDb,
     // deess, deessDb, comp, compDb, compRatio, compAtk, compRel, limiter, limiterDb}.
     // QML binds eq.fx.gainDb etc.; setFx() is the only way to change one.
     Q_PROPERTY(QVariantMap fx READ fxMap NOTIFY valuesChanged)

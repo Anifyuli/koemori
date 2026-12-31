@@ -1,5 +1,6 @@
 #pragma once
 #include "lowcut.h"
+#include "pitch.h"
 #include <array>
 
 struct DenoiseState;
@@ -12,6 +13,7 @@ struct Fx {
     double agcDb = -20;      // AGC target level, dBFS
     bool noiseReduction = false;
     double nrAmount = 0.6;   // 0..1: how much of the estimated noise floor is removed
+    double pitch = 0;        // semitones, -12..+12
     bool gate = false;       // downward expander
     double gateDb = -55;     // threshold, dBFS
     bool deesser = false;
@@ -27,14 +29,14 @@ struct Fx {
 
     bool isNeutral() const
     {
-        return gainDb == 0 && !agc && !noiseReduction && !gate && !deesser && !compressor && !limiter && !mute;
+        return gainDb == 0 && !agc && !noiseReduction && pitch == 0 && !gate && !deesser && !compressor && !limiter && !mute;
     }
 };
 
 // Voice-effects chain for one stereo stream, interleaved float:
-//   low cut (with noise reduction) -> gain -> AGC -> noise reduction (RNNoise) -> gate -> de-esser -> compressor -> limiter
+//   low cut (with noise reduction) -> gain -> AGC -> noise reduction (RNNoise) -> pitch -> gate -> de-esser -> compressor -> limiter
 // The noise reducer works on 10 ms frames and adds 20 ms (latencyFrames()) when it is
-// on; everything else is sample-exact. Runs in the audio thread: only the constructor
+// on, the pitch shifter up to 29 ms; everything else is sample-exact. Runs in the audio thread: only the constructor
 // allocates.
 class MicFx {
 public:
@@ -72,6 +74,7 @@ private:
     int pos_ = 0; // in the noise reducer's frame, both channels
     Hp hp_[2];
     LowCut low_[2];
+    PitchShift pitch_;
 
     // Dynamics state (runs on the post-NR stream).
     double env_ = 0;                         // shared voice envelope

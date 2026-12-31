@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Pitch: a voice changer, up to an octave lower or higher, with two presets, Deep Voice and
+  High Voice. Adds up to 29 ms while it is on, and nothing at 0.
+
 ## 0.2.5 — 2026-12-29
 
 - The jack and the built-in microphone also keep their own volume. Where the sound card

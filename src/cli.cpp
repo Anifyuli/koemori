@@ -17,7 +17,7 @@ Without a command the window opens (or an open window is raised).
   on | off                      enable or disable the effects
   config                        list the settings
   set <key> <value>             change one setting, e.g. set compDb -20
-                                keys: gainDb agc agcDb nr nrAmount gate gateDb
+                                keys: gainDb agc agcDb nr nrAmount pitch gate gateDb
                                       deess deessDb comp compDb compRatio
                                       compAtk compRel limiter limiterDb mute
                                       source (or auto) enabled preset

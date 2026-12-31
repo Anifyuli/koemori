@@ -154,6 +154,7 @@ ApplicationWindow {
         if (!m) return []
         const out = []
         if (m.nr) out.push(qsTr("NR"))
+        if (m.pitch) out.push(qsTr("Pitch") + " " + db(m.pitch))
         if (m.gate) out.push(qsTr("Gate"))
         if (m.deess) out.push(qsTr("De-ess"))
         if (m.comp) out.push(qsTr("Comp"))
@@ -1351,7 +1352,7 @@ ApplicationWindow {
 
                 GridLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    columns: parent.width >= win.sp(700) ? 6 : 3
+                    columns: parent.width >= win.sp(820) ? 7 : parent.width >= win.sp(460) ? 4 : 3
                     uniformCellWidths: true
                     columnSpacing: 16
                     rowSpacing: 16
@@ -1382,6 +1383,13 @@ ApplicationWindow {
                         tip: qsTr("Suppresses steady background hiss, hum and fan noise")
                         onMoved: (v) => fx.setFx("nrAmount", v / 100)
                         onToggled: (on) => fx.setFx("nr", on)
+                    }
+                    Knob {
+                        Layout.alignment: Qt.AlignTop
+                        label: qsTr("Pitch"); unit: "st"; from: -12; to: 12; step: 0.5; decimals: 1; showSign: true
+                        value: fx.fx.pitch
+                        tip: qsTr("Voice changer: lower or higher, in semitones; 0 is your own voice")
+                        onMoved: (v) => fx.setFx("pitch", v)
                     }
                     Knob {
                         Layout.alignment: Qt.AlignTop
@@ -1433,7 +1441,7 @@ ApplicationWindow {
                     spacing: 12
                     RowLayout {
                         Layout.fillWidth: true
-                        Label { text: qsTr("Gain & Limiter"); font.pixelSize: win.sp(15); font.weight: Font.Medium; Layout.fillWidth: true }
+                        Label { text: qsTr("Gain, Pitch & Limiter"); font.pixelSize: win.sp(15); font.weight: Font.Medium; Layout.fillWidth: true }
                     }
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
@@ -1443,6 +1451,12 @@ ApplicationWindow {
                             label: qsTr("Gain"); unit: "dB"; from: -24; to: 24; step: 0.5; decimals: 1; showSign: true
                             value: fx.fx.gainDb
                             onMoved: (v) => fx.setFx("gainDb", v)
+                        }
+                        Knob {
+                            Layout.alignment: Qt.AlignTop
+                            label: qsTr("Pitch"); unit: "st"; from: -12; to: 12; step: 0.5; decimals: 1; showSign: true
+                            value: fx.fx.pitch
+                            onMoved: (v) => fx.setFx("pitch", v)
                         }
                         Knob {
                             Layout.alignment: Qt.AlignTop

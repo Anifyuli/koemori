@@ -10,7 +10,7 @@ static constexpr double kPauseDb = -55; // below this nobody is talking, for the
 
 static double toDb(double x) { return 20 * std::log10(x + 1e-7); }
 
-MicFx::MicFx(double rate) : rate_(rate > 0 ? rate : 48000)
+MicFx::MicFx(double rate) : rate_(rate > 0 ? rate : 48000), pitch_(rate_)
 {
     for (Channel &c : ch_) c.rn = rnnoise_create(nullptr);
     reset();
@@ -24,6 +24,7 @@ MicFx::~MicFx()
 void MicFx::reset()
 {
     clearNr();
+    pitch_.reset();
     inEnv_ = env_ = agcEnv_ = essEnv_ = limEnv_ = 0;
     agcGainDb_ = gateGainDb_ = compGainDb_ = essGainDb_ = limGainDb_ = curGainDb_ = 0;
     for (LowCut &c : low_) c = LowCut(rate_);
@@ -57,6 +58,7 @@ void MicFx::set(const Fx &f)
         clearNr();
         for (LowCut &c : low_) c = LowCut(rate_);
     }
+    if (f.mute && !fx_.mute) pitch_.reset(); // nothing from before the mute comes out after it
     fx_ = f;
 }
 
@@ -91,6 +93,7 @@ void MicFx::process(float *data, long frames)
     const double gateOpen = coef(3), gateClose = coef(150), essA = coef(3), essR = coef(80);
     const double compA = coef(std::max(0.5, f.compAttackMs)), compR = coef(std::max(5.0, f.compReleaseMs));
     const double limA = coef(2), limR = coef(90), limEnvA = coef(1), limEnvR = coef(60);
+    const double ratio = f.pitch == 0 ? 1 : std::pow(2.0, f.pitch / 12);
     const double trimLin = std::pow(10.0, f.gainDb / 20);
 
     for (long i = 0; i < frames; ++i) {
@@ -122,6 +125,8 @@ void MicFx::process(float *data, long frames)
                 for (Channel &c : ch_) denoise(c);
             }
         }
+
+        pitch_.run(l, r, ratio); // after the noise reducer, which knows natural voices
 
         const double peak = std::max(std::fabs(l), std::fabs(r));
         follow(env_, peak, envA, envR);

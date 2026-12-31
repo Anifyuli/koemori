@@ -83,6 +83,22 @@
         <source>Soft &amp; Warm</source>
         <translation>Lembut &amp; Hangat</translation>
     </message>
+    <message>
+        <source>Deep Voice</source>
+        <translation>Suara Berat</translation>
+    </message>
+    <message>
+        <source>Voice changer: lower and bigger</source>
+        <translation>Pengubah suara: lebih rendah dan besar</translation>
+    </message>
+    <message>
+        <source>High Voice</source>
+        <translation>Suara Tinggi</translation>
+    </message>
+    <message>
+        <source>Voice changer: higher and lighter</source>
+        <translation>Pengubah suara: lebih tinggi dan ringan</translation>
+    </message>
 </context>
 <context>
     <name>Main</name>
@@ -339,10 +355,6 @@
         <translation>Batas aman agar puncak suara keras tidak pecah</translation>
     </message>
     <message>
-        <source>Gain &amp; Limiter</source>
-        <translation>Gain &amp; Limiter</translation>
-    </message>
-    <message>
         <source>Noise cleanup</source>
         <translation>Pembersih bising</translation>
     </message>
@@ -543,6 +555,10 @@
         <translation>Mikrofon</translation>
     </message>
     <message>
+        <source>Pitch</source>
+        <translation>Nada</translation>
+    </message>
+    <message>
         <source>That every whispered word be plainly heard</source>
         <translation>Agar setiap bisikan terdengar jelas</translation>
     </message>
@@ -661,6 +677,14 @@
     <message>
         <source>Click a knob to select it, then drag or scroll (Ctrl = fine).</source>
         <translation>Klik kenop untuk memilihnya, lalu seret atau gulir (Ctrl = halus).</translation>
+    </message>
+    <message>
+        <source>Voice changer: lower or higher, in semitones; 0 is your own voice</source>
+        <translation>Pengubah suara: lebih rendah atau tinggi, dalam semiton; 0 berarti suaramu sendiri</translation>
+    </message>
+    <message>
+        <source>Gain, Pitch &amp; Limiter</source>
+        <translation>Gain, Nada &amp; Limiter</translation>
     </message>
     <message>
         <source>Enable voice effects</source>

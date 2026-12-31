@@ -27,6 +27,8 @@ static const QList<Builtin> kBuiltins = {
     {QT_TRANSLATE_NOOP("Controller", "Quiet Room"), QT_TRANSLATE_NOOP("Controller", "For noisy rooms: strongest cleanup first"), {.noiseReduction = true, .nrAmount = 0.75, .gate = true, .gateDb = -45, .compressor = true, .compDb = -24, .compRatio = 3, .compAttackMs = 12, .compReleaseMs = 180, .limiter = true, .limiterDb = -1}},
     {QT_TRANSLATE_NOOP("Controller", "Loud & Clear"), QT_TRANSLATE_NOOP("Controller", "Whisper to shout stays even"), {.agc = true, .agcDb = -18, .noiseReduction = true, .nrAmount = 0.25, .gate = true, .gateDb = -54, .compressor = true, .compDb = -20, .compRatio = 3.5, .compAttackMs = 10, .compReleaseMs = 160, .limiter = true, .limiterDb = -1}},
     {QT_TRANSLATE_NOOP("Controller", "Soft & Warm"), QT_TRANSLATE_NOOP("Controller", "Gentle glue for soft-spoken moments"), {.noiseReduction = true, .nrAmount = 0.20, .gate = true, .gateDb = -58, .compressor = true, .compDb = -28, .compRatio = 2, .compAttackMs = 25, .compReleaseMs = 250, .limiter = true, .limiterDb = -2}},
+    {QT_TRANSLATE_NOOP("Controller", "Deep Voice"), QT_TRANSLATE_NOOP("Controller", "Voice changer: lower and bigger"), {.noiseReduction = true, .nrAmount = 0.45, .pitch = -4, .gate = true, .gateDb = -50, .limiter = true, .limiterDb = -1}},
+    {QT_TRANSLATE_NOOP("Controller", "High Voice"), QT_TRANSLATE_NOOP("Controller", "Voice changer: higher and lighter"), {.noiseReduction = true, .nrAmount = 0.45, .pitch = 4, .gate = true, .gateDb = -50, .limiter = true, .limiterDb = -1}},
 };
 
 static QString presetDir()
@@ -50,7 +52,7 @@ static bool save(const QString &path, const QByteArray &data)
 static QVariantMap fxToMap(const Fx &f)
 {
     return {{"gainDb", f.gainDb}, {"agc", f.agc}, {"agcDb", f.agcDb},
-            {"nr", f.noiseReduction}, {"nrAmount", f.nrAmount},
+            {"nr", f.noiseReduction}, {"nrAmount", f.nrAmount}, {"pitch", f.pitch},
             {"gate", f.gate}, {"gateDb", f.gateDb},
             {"deess", f.deesser}, {"deessDb", f.deessDb},
             {"comp", f.compressor}, {"compDb", f.compDb}, {"compRatio", f.compRatio},
@@ -70,6 +72,7 @@ static Fx fxFromMap(const QVariantMap &m)
     auto b = [&](const char *k, bool v) { return m.value(k, v).toBool(); };
     f.gainDb = d("gainDb", f.gainDb, -24, 24); f.agc = b("agc", f.agc); f.agcDb = d("agcDb", f.agcDb, -50, -6);
     f.noiseReduction = b("nr", f.noiseReduction); f.nrAmount = d("nrAmount", f.nrAmount, 0, 1);
+    f.pitch = d("pitch", f.pitch, -12, 12);
     f.gate = b("gate", f.gate); f.gateDb = d("gateDb", f.gateDb, -90, -20);
     f.deesser = b("deess", f.deesser); f.deessDb = d("deessDb", f.deessDb, -60, -10);
     f.compressor = b("comp", f.compressor); f.compDb = d("compDb", f.compDb, -60, 0);

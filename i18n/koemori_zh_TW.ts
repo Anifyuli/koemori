@@ -83,6 +83,22 @@
         <source>Soft &amp; Warm</source>
         <translation>柔和溫暖</translation>
     </message>
+    <message>
+        <source>Deep Voice</source>
+        <translation>低沉嗓音</translation>
+    </message>
+    <message>
+        <source>Voice changer: lower and bigger</source>
+        <translation>變聲：更低更渾厚</translation>
+    </message>
+    <message>
+        <source>High Voice</source>
+        <translation>高亢嗓音</translation>
+    </message>
+    <message>
+        <source>Voice changer: higher and lighter</source>
+        <translation>變聲：更高更輕快</translation>
+    </message>
 </context>
 <context>
     <name>Main</name>
@@ -339,10 +355,6 @@
         <translation>安全上限，防止響亮峰值削波</translation>
     </message>
     <message>
-        <source>Gain &amp; Limiter</source>
-        <translation>增益與限幅器</translation>
-    </message>
-    <message>
         <source>Noise cleanup</source>
         <translation>噪音清理</translation>
     </message>
@@ -543,6 +555,10 @@
         <translation>麥克風</translation>
     </message>
     <message>
+        <source>Pitch</source>
+        <translation>音調</translation>
+    </message>
+    <message>
         <source>That every whispered word be plainly heard</source>
         <translation>願每一句輕語，皆清晰可聞</translation>
     </message>
@@ -661,6 +677,14 @@
     <message>
         <source>Click a knob to select it, then drag or scroll (Ctrl = fine).</source>
         <translation>點選旋鈕，然後拖曳或捲動（Ctrl = 微調）。</translation>
+    </message>
+    <message>
+        <source>Voice changer: lower or higher, in semitones; 0 is your own voice</source>
+        <translation>變聲：以半音為單位調低或調高；0 為原聲</translation>
+    </message>
+    <message>
+        <source>Gain, Pitch &amp; Limiter</source>
+        <translation>增益、音調與限幅器</translation>
     </message>
     <message>
         <source>Enable voice effects</source>

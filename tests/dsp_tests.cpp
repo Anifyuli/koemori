@@ -237,6 +237,38 @@ int main()
         for (float v : z) assert(std::fabs(v) < 0.01); // only the tail of RNNoise's own high-pass
     }
 
+    { // Pitch: a voice-like tone moves by that many semitones, whole and steady; 0 changes nothing.
+        std::vector<float> b(2 * 2 * N);
+        for (long i = 0; i < 2 * N; ++i) {
+            double s = 0;
+            for (int h = 1; h < 12; ++h) s += std::sin(2 * M_PI * 130 * h * i / N) / h;
+            b[2 * i] = b[2 * i + 1] = float(0.1 * s);
+        }
+        const auto level = [&](const std::vector<float> &o, double hz) { // over the 2nd second
+            double re = 0, im = 0;
+            for (long i = N; i < 2 * N; ++i) { re += o[2 * i] * std::cos(2 * M_PI * hz * i / N); im += o[2 * i] * std::sin(2 * M_PI * hz * i / N); }
+            return 2 * std::hypot(re, im) / N;
+        };
+        for (double st : {-12.0, -4.0, -0.5, 0.5, 4.0, 12.0}) {
+            Fx f; f.limiter = false; f.pitch = st;
+            const auto out = run(f, b, 2 * N);
+            double top = 0, at = 0, lo = 1, hi = 0;
+            for (double hz = 50; hz < 300; hz += 0.5) if (const double l = level(out, hz); l > top) { top = l; at = hz; }
+            for (long i = N; i + 1200 <= 2 * N; i += 1200) { const double r = rms(out.data() + 2 * i, 1200); lo = std::min(lo, r); hi = std::max(hi, r); }
+            std::printf("pitch %+.1f: 130 Hz -> %.1f Hz (%.1f wanted), level %.3f, rms %.3f..%.3f (in %.3f)\n", st, at, 130 * std::pow(2, st / 12), top, lo, hi, tailRms(b, N));
+            assert(std::fabs(at - 130 * std::pow(2, st / 12)) < 1.5);
+            assert(top > 0.08 && lo > 0.75 * tailRms(b, N) && hi < 1.25 * tailRms(b, N));
+        }
+        MicFx fx(48000);
+        Fx f; f.limiter = false; f.pitch = 5; fx.set(f);
+        auto o = b;
+        fx.process(o.data(), N);
+        for (long i = 1; i < N; ++i) assert(std::fabs(o[2 * i] - o[2 * i - 2]) < 0.1f); // no clicks, also on turning on
+        f.pitch = 0; fx.set(f);
+        fx.process(o.data() + 2 * N, N);
+        for (size_t i = 2 * N + 2 * 480; i < o.size(); ++i) assert(o[i] == b[i]);
+    }
+
     { // Limiter off leaves a hot signal below 0 dBFS completely un-ducked.
         Fx f; f.limiter = false; f.limiterDb = -12;
         std::vector<float> b(2 * N); fill(b, 0.9, 440);
