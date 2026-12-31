@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-31
 
 - Pitch: a voice changer, up to an octave lower or higher, with two presets, Deep Voice and
   High Voice. Adds up to 29 ms while it is on, and nothing at 0.
